@@ -50,7 +50,9 @@ public class IndexingWorkerService : BackgroundService
         _connection = await factory.CreateConnectionAsync();
         _channel = await _connection.CreateChannelAsync();
 
-        await _channel.QueueDeclareAsync(QueueName, durable: true, exclusive: false, autoDelete: false);
+		var quorumArgs = new Dictionary<string, object?> { ["x-queue-type"] = "quorum" };
+
+        await _channel.QueueDeclareAsync(QueueName, durable: true, exclusive: false, autoDelete: false, arguments: quorumArgs);
         await _channel.BasicQosAsync(0, 1, false);
 
         _logger.LogInformation("Indexing Worker started. Listening on '{Queue}'.", QueueName);

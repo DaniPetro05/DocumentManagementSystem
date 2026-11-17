@@ -115,20 +115,20 @@ services:
       minio:
         condition: service_healthy
 
-  #indexing-worker:
-   # build:
-    #  context: .
-     # dockerfile: IndexingWorker/Dockerfile
-    #environment:
-     # - RABBITMQ_HOST=rabbitmq
-     # - RABBITMQ_USER=admin
-     # - RABBITMQ_PASS=secure_password
-     # - ELASTICSEARCH_URL=http://elasticsearch:9200
-    #depends_on:
-     # rabbitmq:
-      #  condition: service_healthy
-     # elasticsearch:
-      #  condition: service_started
+  indexing-worker:
+    build:
+      context: .
+      dockerfile: IndexingWorker/Dockerfile
+    environment:
+      - RABBITMQ_HOST=rabbitmq
+      - RABBITMQ_USER=admin
+      - RABBITMQ_PASS=secure_password
+      - ELASTICSEARCH_URL=http://elasticsearch:9200
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_started
 
   frontend:
     build:
