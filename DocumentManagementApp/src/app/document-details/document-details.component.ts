@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DocumentServiceService } from '../services/document-service.service';
 import { Document } from '../document.model';
@@ -10,7 +10,7 @@ import { Document } from '../document.model';
   templateUrl: './document-details.component.html',
   styleUrl: './document-details.component.css'
 })
-export class DocumentDetailsComponent implements OnInit {
+export class DocumentDetailsComponent implements OnInit, OnDestroy {
   newDocument: Document = {
     id: 0,
     title: '',
@@ -22,14 +22,24 @@ export class DocumentDetailsComponent implements OnInit {
 
   editingDocumentId: number | null = null;
 
+  selectedDocument: Document | null = null;
+
   message: string = '';
   errorMessage: string = '';
+
+  private _timer: any;
   
   constructor(public DocumentService : DocumentServiceService) {}
 
   ngOnInit(): void {
     console.log('DocumentDetailsComponent initialized');
     this.DocumentService.subscribeContent();
+
+    this._timer = setInterval(() => {
+      if (this.DocumentService.list.some(d => d.status === 'PENDING' || d.status === 'OCR_DONE')) {
+        this.DocumentService.subscribeContent();
+      }
+    }, 5000);
   }
 
   onFileSelected(event: Event): void {
@@ -234,5 +244,13 @@ export class DocumentDetailsComponent implements OnInit {
 
     this.selectedFile = null;
     this.inferredFormat = '';
+  }
+
+  viewDocument(document: Document): void {
+    this.selectedDocument = document;
+  }
+
+  ngOnDestroy(): void {
+    clearInterval(this._timer);
   }
 }

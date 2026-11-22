@@ -22,6 +22,7 @@ public class OcrWorkerService : BackgroundService
     private readonly PdfToImageConverter _pdfConverter;
     private const string QueueName = "ocr-queue";
     private const string IndexQueueName = "index-queue";
+    private const string GenAiQueueName = "genai-queue";
     private const string BucketName = "documents";
 
     public OcrWorkerService(ILogger<OcrWorkerService> logger, IConfiguration config)
@@ -87,12 +88,13 @@ public class OcrWorkerService : BackgroundService
 
         if (stoppingToken.IsCancellationRequested) return;
 
-        _channel = await _connection.CreateChannelAsync();
+        _channel = await _connection!.CreateChannelAsync();
 
         var quorumArgs = new Dictionary<string, object?> { ["x-queue-type"] = "quorum" };
 
         await _channel.QueueDeclareAsync(QueueName, durable: true, exclusive: false, autoDelete: false, arguments: quorumArgs);
         await _channel.QueueDeclareAsync(IndexQueueName, durable: true, exclusive: false, autoDelete: false, arguments: quorumArgs);
+        await _channel.QueueDeclareAsync(GenAiQueueName, durable: true, exclusive: false, autoDelete: false, arguments: quorumArgs);
         await _channel.BasicQosAsync(0, 1, false);
 
         _logger.LogInformation("OCR Worker started. Listening on '{Queue}'.", QueueName);
@@ -176,12 +178,14 @@ public class OcrWorkerService : BackgroundService
                 };
 
                 var resultJson = JsonSerializer.SerializeToUtf8Bytes(ocrResult);
-                await _channel!.BasicPublishAsync(
-                    exchange: "", routingKey: IndexQueueName, body: resultJson);
+                await _channel!.BasicPublishAsync(exchange: "", routingKey: IndexQueueName, body: resultJson);
 
-                _logger.LogInformation(
-                    "OCR complete for DocId={Id}. Confidence: {Confidence:P1}. Published to index-queue.",
+                _logger.LogInformation("OCR complete for DocId={Id}. Confidence: {Confidence:P1}. Published to index-queue.",
                     msg.DocumentId, meanConfidence);
+
+                await _channel!.BasicPublishAsync(exchange: "", routingKey: GenAiQueueName, body: resultJson);
+
+                _logger.LogInformation("Published to genai-queue for DocId={Id}.", msg.DocumentId);
 
                 //5. Bereinige temp Dateien
                 Directory.Delete(workDir, recursive: true);

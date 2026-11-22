@@ -89,7 +89,13 @@
                 <td>{{ doc.id }}</td>
                 <td>{{ doc.title }}</td>
                 <td>{{ doc.format }}</td>
+                <td>
+                  <span class="status status-{{ doc.status?.toLowerCase() ?? 'pending' }}">
+                    {{ doc.status ?? 'PENDING' }}
+                  </span>
+                </td>
                 <td class="actions">
+                  <button type="button" (click)="viewDocument(doc)">View</button>
                   <button type="button" (click)="editDocument(doc)">Edit</button>
                   <button type="button" (click)="deleteDocument(doc)">Delete</button>
                   <button type="button" (click)="convertDocument(doc)">Convert</button>
@@ -104,6 +110,38 @@
     } @else {
       <p>Loading documents...</p>
     }
-  </section>
 
+    @if (selectedDocument) {
+      <div class="document-detail">
+        <h4>{{ selectedDocument.title }}</h4>
+        <p><strong>Status:</strong> {{ selectedDocument.status }}</p>
+
+        @if (selectedDocument.summary) {
+          <div class="summary-box">
+            <h5>AI Summary</h5>
+            <p>{{ selectedDocument.summary }}</p>
+          </div>
+        } @else {
+          <p class="hint">
+            @if (selectedDocument.status === 'PENDING') {
+              Summary is being generated...
+            } @else if (selectedDocument.status === 'OCR_DONE') {
+              OCR complete, waiting for summary...
+            } @else {
+              No summary available.
+            }
+          </p>
+        }
+
+        @if (selectedDocument.ocrText) {
+          <details>
+            <summary>OCR Text ({{ selectedDocument.ocrText.length }} chars)</summary>
+            <pre class="ocr-text">{{ selectedDocument.ocrText }}</pre>
+          </details>
+        }
+
+        <button type="button" (click)="selectedDocument = null">Close</button>
+      </div>
+    }
+  </section>
 </div>

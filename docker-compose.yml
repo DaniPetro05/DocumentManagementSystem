@@ -131,6 +131,24 @@ services:
       elasticsearch:
         condition: service_started
 
+  genai-worker:
+    build:
+      context: .
+      dockerfile: GenAiWorker/Dockerfile
+    restart: unless-stopped
+    environment:
+      - RABBITMQ_HOST=rabbitmq
+      - RABBITMQ_USER=admin
+      - RABBITMQ_PASS=secure_password
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - GEMINI_MODEL=${GEMINI_MODEL}
+      - ConnectionStrings__Default=Host=postgres;Database=documentsystem;Username=postgres;Password=root
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+
   frontend:
     build:
       context: ./DocumentManagementApp

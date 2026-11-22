@@ -123,3 +123,45 @@ input:disabled {
 table {
   min-width: 600px;
 }
+
+/* Status badges */
+.status {
+  padding: 3px 8px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: bold;
+}
+.status-pending { background: #fff3cd; color: #856404; }
+.status-ocr_done { background: #cce5ff; color: #004085; }
+.status-summarized { background: #d4edda; color: #155724; }
+.status-failed { background: #f8d7da; color: #721c24; }
+
+/* Detail panel */
+.document-detail {
+  margin-top: 20px;
+  padding: 20px;
+  background: white;
+  border-radius: 8px;
+  border: 1px solid #ddd;
+}
+
+.document-detail h4 { margin-top: 0; }
+
+.summary-box {
+  background: #e8f4fd;
+  padding: 15px;
+  border-radius: 6px;
+  margin: 12px 0;
+}
+
+.summary-box h5 { margin-top: 0; }
+
+.ocr-text {
+  max-height: 300px;
+  overflow-y: auto;
+  background: #f8f9fa;
+  padding: 12px;
+  border-radius: 4px;
+  font-size: 13px;
+  white-space: pre-wrap;
+}

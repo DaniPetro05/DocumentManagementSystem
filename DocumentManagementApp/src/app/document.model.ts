@@ -8,4 +8,7 @@ export interface Document {
     id: number;
     title: string;
     format: string;
+    ocrText?: string;
+    summary?: string;
+    status?: string;    //"PENDING" | "OCR_DONE" | "SUMMARIZED" | "FAILED"
 }
