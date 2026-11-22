@@ -2,45 +2,31 @@
   "version": 4,
   "targets": {
     "net10.0": {
-      "Elastic.Clients.Elasticsearch/9.5.3": {
+      "Elastic.Clients.Elasticsearch/8.15.0": {
         "type": "package",
         "dependencies": {
-          "Elastic.Esql": "0.11.0",
-          "Elastic.Transport": "1.1.0"
+          "Elastic.Transport": "0.4.22"
         },
         "compile": {
-          "lib/net10.0/Elastic.Clients.Elasticsearch.dll": {
+          "lib/net8.0/Elastic.Clients.Elasticsearch.dll": {
             "related": ".xml"
           }
         },
         "runtime": {
-          "lib/net10.0/Elastic.Clients.Elasticsearch.dll": {
+          "lib/net8.0/Elastic.Clients.Elasticsearch.dll": {
             "related": ".xml"
           }
         }
       },
-      "Elastic.Esql/0.11.0": {
+      "Elastic.Transport/0.4.22": {
         "type": "package",
         "compile": {
-          "lib/net10.0/Elastic.Esql.dll": {
+          "lib/net8.0/Elastic.Transport.dll": {
             "related": ".pdb;.xml"
           }
         },
         "runtime": {
-          "lib/net10.0/Elastic.Esql.dll": {
-            "related": ".pdb;.xml"
-          }
-        }
-      },
-      "Elastic.Transport/1.1.0": {
-        "type": "package",
-        "compile": {
-          "lib/net10.0/Elastic.Transport.dll": {
-            "related": ".pdb;.xml"
-          }
-        },
-        "runtime": {
-          "lib/net10.0/Elastic.Transport.dll": {
+          "lib/net8.0/Elastic.Transport.dll": {
             "related": ".pdb;.xml"
           }
         }
@@ -693,25 +679,23 @@
     }
   },
   "libraries": {
-    "Elastic.Clients.Elasticsearch/9.5.3": {
-      "sha512": "6hu5Xyf8N3TttOZHdz+hcbLv/4cxAKrN0g44sOz1ai0UNjED+Qa/MGgyP77HzR5VP/x1Ez40q1xk/Fn+HwaKTw==",
+    "Elastic.Clients.Elasticsearch/8.15.0": {
+      "sha512": "cj3mYmQyXtxelaOhPrSfuwjGYAaN49/1BwN7x9oFVaQlerE00FoFH00ID9LstXSsq7gtrq70Vcakl92V7rjT5w==",
       "type": "package",
-      "path": "elastic.clients.elasticsearch/9.5.3",
+      "path": "elastic.clients.elasticsearch/8.15.0",
       "files": [
         ".nupkg.metadata",
         ".signature.p7s",
         "LICENSE.txt",
         "README.md",
-        "elastic.clients.elasticsearch.9.5.3.nupkg.sha512",
+        "elastic.clients.elasticsearch.8.15.0.nupkg.sha512",
         "elastic.clients.elasticsearch.nuspec",
-        "lib/net10.0/Elastic.Clients.Elasticsearch.dll",
-        "lib/net10.0/Elastic.Clients.Elasticsearch.xml",
         "lib/net462/Elastic.Clients.Elasticsearch.dll",
         "lib/net462/Elastic.Clients.Elasticsearch.xml",
+        "lib/net6.0/Elastic.Clients.Elasticsearch.dll",
+        "lib/net6.0/Elastic.Clients.Elasticsearch.xml",
         "lib/net8.0/Elastic.Clients.Elasticsearch.dll",
         "lib/net8.0/Elastic.Clients.Elasticsearch.xml",
-        "lib/net9.0/Elastic.Clients.Elasticsearch.dll",
-        "lib/net9.0/Elastic.Clients.Elasticsearch.xml",
         "lib/netstandard2.0/Elastic.Clients.Elasticsearch.dll",
         "lib/netstandard2.0/Elastic.Clients.Elasticsearch.xml",
         "lib/netstandard2.1/Elastic.Clients.Elasticsearch.dll",
@@ -719,45 +703,21 @@
         "nuget-icon.png"
       ]
     },
-    "Elastic.Esql/0.11.0": {
-      "sha512": "frYrulxZxDLsAk5vBw6oVG4dOYcGFSOPBsJ+1EfLn/sEB/fS56zVEbEitdVxreY3xREdhZwS9dtUkAqsAt037g==",
+    "Elastic.Transport/0.4.22": {
+      "sha512": "9J5GPHJcT8sewn2zVfWTrsCQvfQYgUiY/jx+IRjWUk7XNPd837qfEL42I5baH69cyW/e4RoDy8v76yxqz95tDw==",
       "type": "package",
-      "path": "elastic.esql/0.11.0",
+      "path": "elastic.transport/0.4.22",
       "files": [
         ".nupkg.metadata",
         ".signature.p7s",
-        "README.md",
-        "elastic.esql.0.11.0.nupkg.sha512",
-        "elastic.esql.nuspec",
-        "lib/net10.0/Elastic.Esql.dll",
-        "lib/net10.0/Elastic.Esql.pdb",
-        "lib/net10.0/Elastic.Esql.xml",
-        "lib/net8.0/Elastic.Esql.dll",
-        "lib/net8.0/Elastic.Esql.pdb",
-        "lib/net8.0/Elastic.Esql.xml",
-        "lib/netstandard2.0/Elastic.Esql.dll",
-        "lib/netstandard2.0/Elastic.Esql.pdb",
-        "lib/netstandard2.0/Elastic.Esql.xml",
-        "license.txt",
-        "nuget-icon.png"
-      ]
-    },
-    "Elastic.Transport/1.1.0": {
-      "sha512": "ITDBefOt0yZWakd6IiYl8RIw6D978CVvVEpLZaHOG8NSVtiPCLP6GkX+Ieu99wCBoXCYqhz8QBak6xRpycodAg==",
-      "type": "package",
-      "path": "elastic.transport/1.1.0",
-      "files": [
-        ".nupkg.metadata",
-        ".signature.p7s",
-        "README.md",
-        "elastic.transport.1.1.0.nupkg.sha512",
+        "elastic.transport.0.4.22.nupkg.sha512",
         "elastic.transport.nuspec",
-        "lib/net10.0/Elastic.Transport.dll",
-        "lib/net10.0/Elastic.Transport.pdb",
-        "lib/net10.0/Elastic.Transport.xml",
         "lib/net462/Elastic.Transport.dll",
         "lib/net462/Elastic.Transport.pdb",
         "lib/net462/Elastic.Transport.xml",
+        "lib/net6.0/Elastic.Transport.dll",
+        "lib/net6.0/Elastic.Transport.pdb",
+        "lib/net6.0/Elastic.Transport.xml",
         "lib/net8.0/Elastic.Transport.dll",
         "lib/net8.0/Elastic.Transport.pdb",
         "lib/net8.0/Elastic.Transport.xml",
@@ -1728,7 +1688,7 @@
   },
   "projectFileDependencyGroups": {
     "net10.0": [
-      "Elastic.Clients.Elasticsearch >= 9.5.3",
+      "Elastic.Clients.Elasticsearch >= 8.15.0",
       "Microsoft.Extensions.Hosting >= 10.0.14",
       "RabbitMQ.Client >= 7.2.2",
       "Shared >= 1.0.0"
@@ -1792,7 +1752,7 @@
         "dependencies": {
           "Elastic.Clients.Elasticsearch": {
             "target": "Package",
-            "version": "[9.5.3, )"
+            "version": "[8.15.0, )"
           },
           "Microsoft.Extensions.Hosting": {
             "target": "Package",

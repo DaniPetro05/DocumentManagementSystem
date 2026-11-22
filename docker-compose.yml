@@ -98,6 +98,7 @@ services:
         condition: service_healthy
 
   ocr-worker:
+    restart: unless-stopped
     build:
       context: .
       dockerfile: OcrWorker/Dockerfile

@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("IndexingWorker")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+bc92d1e7c610944f44e8d9343df1c512c9be306e")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+97574e0252d7d83933241b1f75e668d133b9de66")]
 [assembly: System.Reflection.AssemblyProductAttribute("IndexingWorker")]
 [assembly: System.Reflection.AssemblyTitleAttribute("IndexingWorker")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

@@ -1,12 +1,11 @@
 {
   "version": 2,
-  "dgSpecHash": "kYln/5vHRd8=",
+  "dgSpecHash": "9O3o7r/QfOU=",
   "success": true,
   "projectFilePath": "C:\\Users\\Usman\\Desktop\\Dateien\\FH Technikum\\Software Engineering 3\\Projekt\\DocumentManagementSystem\\IndexingWorker\\IndexingWorker.csproj",
   "expectedPackageFiles": [
-    "C:\\Users\\Usman\\.nuget\\packages\\elastic.clients.elasticsearch\\9.5.3\\elastic.clients.elasticsearch.9.5.3.nupkg.sha512",
-    "C:\\Users\\Usman\\.nuget\\packages\\elastic.esql\\0.11.0\\elastic.esql.0.11.0.nupkg.sha512",
-    "C:\\Users\\Usman\\.nuget\\packages\\elastic.transport\\1.1.0\\elastic.transport.1.1.0.nupkg.sha512",
+    "C:\\Users\\Usman\\.nuget\\packages\\elastic.clients.elasticsearch\\8.15.0\\elastic.clients.elasticsearch.8.15.0.nupkg.sha512",
+    "C:\\Users\\Usman\\.nuget\\packages\\elastic.transport\\0.4.22\\elastic.transport.0.4.22.nupkg.sha512",
     "C:\\Users\\Usman\\.nuget\\packages\\microsoft.extensions.configuration\\10.0.14\\microsoft.extensions.configuration.10.0.14.nupkg.sha512",
     "C:\\Users\\Usman\\.nuget\\packages\\microsoft.extensions.configuration.abstractions\\10.0.14\\microsoft.extensions.configuration.abstractions.10.0.14.nupkg.sha512",
     "C:\\Users\\Usman\\.nuget\\packages\\microsoft.extensions.configuration.binder\\10.0.14\\microsoft.extensions.configuration.binder.10.0.14.nupkg.sha512",

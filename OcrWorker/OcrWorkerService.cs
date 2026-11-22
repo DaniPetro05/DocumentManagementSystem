@@ -1,5 +1,6 @@
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
+using RabbitMQ.Client.Exceptions;
 using System.Text;
 using System.Text.Json;
 using Shared;
@@ -45,7 +46,7 @@ public class OcrWorkerService : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        var factory = new ConnectionFactory
+        /*var factory = new ConnectionFactory
         {
             HostName = _config["RABBITMQ_HOST"] ?? "rabbitmq",
             UserName = _config["RABBITMQ_USER"] ?? "admin",
@@ -54,6 +55,38 @@ public class OcrWorkerService : BackgroundService
         };
 
         _connection = await factory.CreateConnectionAsync();
+        _channel = await _connection.CreateChannelAsync();*/
+
+        var factory = new ConnectionFactory
+        {
+            HostName = _config["RABBITMQ_HOST"] ?? "rabbitmq",
+            UserName = _config["RABBITMQ_USER"] ?? "admin",
+            Password = _config["RABBITMQ_PASS"] ?? "secure_password",
+            AutomaticRecoveryEnabled = true
+        };
+
+        // Retry until RabbitMQ is reachable
+        int attempt = 0;
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                _connection = await factory.CreateConnectionAsync(stoppingToken);
+                break;
+            }
+            catch (Exception ex) when (ex is BrokerUnreachableException || ex is AggregateException)
+            {
+                attempt++;
+                var delay = TimeSpan.FromSeconds(Math.Min(30, 2 * attempt)); // 2s, 4s, 6s... max 30s
+                _logger.LogWarning(
+                    "RabbitMQ not reachable (attempt {Attempt}). Retrying in {Delay}s...",
+                    attempt, delay.TotalSeconds);
+                await Task.Delay(delay, stoppingToken);
+            }
+        }
+
+        if (stoppingToken.IsCancellationRequested) return;
+
         _channel = await _connection.CreateChannelAsync();
 
         var quorumArgs = new Dictionary<string, object?> { ["x-queue-type"] = "quorum" };
