@@ -136,8 +136,12 @@ public class GenAiWorkerService : BackgroundService
                 if (ea.Redelivered)
                 {
                     //_logger.LogError("Gemini still rate-limited after retry. Dropping DocId={Id}.", msg.DocumentId);
-                    _logger.LogError("Gemini still rate-limited after retry. Dropping DocId={Id}", 
-                    JsonSerializer.Deserialize<OcrResultMessage>(Encoding.UTF8.GetString(ea.Body.Span))?.DocumentId);
+                    //_logger.LogError("Gemini still rate-limited after retry. Dropping DocId={Id}", 
+                    //JsonSerializer.Deserialize<OcrResultMessage>(Encoding.UTF8.GetString(ea.Body.Span))?.DocumentId);
+                    //await _channel!.BasicNackAsync(ea.DeliveryTag, false, requeue: false);
+                    var docId = JsonSerializer.Deserialize<OcrResultMessage>(Encoding.UTF8.GetString(ea.Body.Span))?.DocumentId ?? 0;
+                    _logger.LogError("Gemini still rate-limited after retry. Dropping DocId={Id}", docId);
+                    await SetStatusFailedAsync(docId);
                     await _channel!.BasicNackAsync(ea.DeliveryTag, false, requeue: false);
                 }
                 else
@@ -148,7 +152,11 @@ public class GenAiWorkerService : BackgroundService
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Failed to generate/store summary.");
+                //_logger.LogError(ex, "Failed to generate/store summary.");
+                //await _channel!.BasicNackAsync(ea.DeliveryTag, false, requeue: false);
+                var docId = JsonSerializer.Deserialize<OcrResultMessage>(Encoding.UTF8.GetString(ea.Body.Span))?.DocumentId ?? 0;
+                _logger.LogError(ex, "Failed to generate/store summary for DocId={Id}.", docId);
+                await SetStatusFailedAsync(docId);
                 await _channel!.BasicNackAsync(ea.DeliveryTag, false, requeue: false);
             }
         };
@@ -206,6 +214,29 @@ public class GenAiWorkerService : BackgroundService
         var rows = await cmd.ExecuteNonQueryAsync();
         if (rows == 0)
             _logger.LogWarning("No document found with Id={Id} to update.", documentId);
+    }
+
+    private async Task SetStatusFailedAsync(int documentId)
+    {
+        if (documentId == 0) return;
+        try
+        {
+            await using var conn = new NpgsqlConnection(_dbConnectionString);
+            await conn.OpenAsync();
+
+            await using var cmd = conn.CreateCommand();
+            cmd.CommandText = """
+                UPDATE "Documents"
+                SET "Status" = 'FAILED'
+                WHERE "Id" = @id
+                """;
+            cmd.Parameters.AddWithValue("@id", documentId);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        catch (Exception dbEx)
+        {
+            _logger.LogError(dbEx, "Failed to set status to FAILED for DocId={Id}", documentId);
+        }
     }
 
     public override void Dispose()

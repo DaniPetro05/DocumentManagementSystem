@@ -4,6 +4,15 @@
     format:String = "";
 }*/
 
+export interface ConvertedDocument {
+  id: number;
+  documentId: number;
+  targetFormat: string;
+  minioObjectPath: string;
+  fileSize: number;
+  createdAt: string;
+}
+
 export interface Document {
     id: number;
     title: string;
@@ -11,4 +20,5 @@ export interface Document {
     ocrText?: string;
     summary?: string;
     status?: string;    //"PENDING" | "OCR_DONE" | "SUMMARIZED" | "FAILED"
+    convertedDocuments?: ConvertedDocument[];
 }

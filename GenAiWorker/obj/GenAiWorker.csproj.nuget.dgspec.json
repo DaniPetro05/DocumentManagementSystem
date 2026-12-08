@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "c:\\Users\\Usman\\Desktop\\Dateien\\FH Technikum\\Software Engineering 3\\Projekt\\DocumentManagementSystem\\GenAiWorker\\GenAiWorker.csproj": {}
+    "C:\\Users\\Usman\\Desktop\\Dateien\\FH Technikum\\Software Engineering 3\\Projekt\\DocumentManagementSystem\\GenAiWorker\\GenAiWorker.csproj": {}
   },
   "projects": {
-    "c:\\Users\\Usman\\Desktop\\Dateien\\FH Technikum\\Software Engineering 3\\Projekt\\DocumentManagementSystem\\GenAiWorker\\GenAiWorker.csproj": {
+    "C:\\Users\\Usman\\Desktop\\Dateien\\FH Technikum\\Software Engineering 3\\Projekt\\DocumentManagementSystem\\GenAiWorker\\GenAiWorker.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "c:\\Users\\Usman\\Desktop\\Dateien\\FH Technikum\\Software Engineering 3\\Projekt\\DocumentManagementSystem\\GenAiWorker\\GenAiWorker.csproj",
+        "projectUniqueName": "C:\\Users\\Usman\\Desktop\\Dateien\\FH Technikum\\Software Engineering 3\\Projekt\\DocumentManagementSystem\\GenAiWorker\\GenAiWorker.csproj",
         "projectName": "GenAiWorker",
-        "projectPath": "c:\\Users\\Usman\\Desktop\\Dateien\\FH Technikum\\Software Engineering 3\\Projekt\\DocumentManagementSystem\\GenAiWorker\\GenAiWorker.csproj",
+        "projectPath": "C:\\Users\\Usman\\Desktop\\Dateien\\FH Technikum\\Software Engineering 3\\Projekt\\DocumentManagementSystem\\GenAiWorker\\GenAiWorker.csproj",
         "packagesPath": "C:\\Users\\Usman\\.nuget\\packages\\",
-        "outputPath": "c:\\Users\\Usman\\Desktop\\Dateien\\FH Technikum\\Software Engineering 3\\Projekt\\DocumentManagementSystem\\GenAiWorker\\obj\\",
+        "outputPath": "C:\\Users\\Usman\\Desktop\\Dateien\\FH Technikum\\Software Engineering 3\\Projekt\\DocumentManagementSystem\\GenAiWorker\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"

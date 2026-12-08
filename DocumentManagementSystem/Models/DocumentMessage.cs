@@ -4,7 +4,8 @@ public enum DocumentAction
 {
     Created,
     Updated,
-    Deleted
+    Deleted,
+    Convert
 }
 
 public record DocumentMessage
@@ -15,4 +16,5 @@ public record DocumentMessage
     public DocumentAction Action { get; init; }
     public DateTime UploadedAt { get; init; } = DateTime.UtcNow;
     public string MinioObjectPath { get; set; } = "";
+    public string? TargetFormat { get; init; }
 }

@@ -55,4 +55,25 @@ public class MinioService
             .WithBucket(BucketName)
             .WithObject(objectName));
     }
+
+    public async Task<MemoryStream> DownloadObjectAsync(string objectName)
+    {
+        var ms = new MemoryStream();
+        await _client.GetObjectAsync(new GetObjectArgs()
+            .WithBucket(BucketName)
+            .WithObject(objectName)
+            .WithCallbackStream(stream => stream.CopyTo(ms)));
+        ms.Position = 0;
+        return ms;
+    }
+
+    public async Task<string> UploadObjectAsync(string objectName, Stream stream, long size)
+    {
+        await _client.PutObjectAsync(new PutObjectArgs()
+            .WithBucket(BucketName)
+            .WithObject(objectName)
+            .WithStreamData(stream)
+            .WithObjectSize(size));
+        return objectName;
+    }
 }

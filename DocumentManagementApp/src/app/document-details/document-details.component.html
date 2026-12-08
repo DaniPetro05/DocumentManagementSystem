@@ -88,7 +88,7 @@
               <tr>
                 <td>{{ doc.id }}</td>
                 <td>{{ doc.title }}</td>
-                <td>{{ doc.format }}</td>
+                <td>{{ getFormats(doc) }}</td>
                 <td>
                   <span class="status status-{{ doc.status?.toLowerCase() ?? 'pending' }}">
                     {{ doc.status ?? 'PENDING' }}
@@ -139,6 +139,40 @@
             <pre class="ocr-text">{{ selectedDocument.ocrText }}</pre>
           </details>
         }
+
+        @if (showConvertDialog && selectedDocument) {
+          <div class="convert-dialog">
+            <h5>Convert {{ selectedDocument.format }} to:</h5>
+            @if (availableFormats(selectedDocument).length === 0) {
+              <p class="hint">No conversions available for this format.</p>
+            } @else {
+              <div class="convert-options">
+                @for (fmt of availableFormats(selectedDocument); track fmt) {
+                  <button type="button" (click)="convertTo(fmt)">{{ fmt.toUpperCase() }}</button>
+                }
+              </div>
+            }
+            <button type="button" (click)="showConvertDialog = false">Cancel</button>
+          </div>
+        }
+
+        <div class="converted-files">
+          <h5>Available Formats:</h5>
+
+          <button type="button" class="download-btn"
+                  (click)="downloadOriginal(selectedDocument!)">
+            ⬇ Download as {{ selectedDocument.format.toUpperCase() }} (Original)
+          </button>
+
+          @if (selectedDocument?.convertedDocuments?.length) {
+            @for (conv of selectedDocument!.convertedDocuments!; track conv.id) {
+              <button type="button" class="download-btn"
+                      (click)="downloadConverted(selectedDocument!, conv.targetFormat)">
+                ⬇ Download as {{ conv.targetFormat.toUpperCase() }}
+              </button>
+            }
+          }
+          </div>
 
         <button type="button" (click)="selectedDocument = null">Close</button>
       </div>

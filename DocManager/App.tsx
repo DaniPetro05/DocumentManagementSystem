@@ -12,9 +12,20 @@ import {
   ScrollView,
 } from 'react-native';
 import { getDocumentAsync } from 'expo-document-picker';
+import * as FileSystem from 'expo-file-system/legacy';
+import * as Sharing from 'expo-sharing';
 
 // Change to your computer's local IP (find with: ipconfig)
 const API_URL = 'http://192.168.8.119:5000/api/documentmanagement';
+
+interface ConvertedDocument {
+  id: number;
+  documentId: number;
+  targetFormat: string;
+  minioObjectPath: string;
+  fileSize: number;
+  createdAt: string;
+}
 
 interface Document {
   id: number;
@@ -23,6 +34,33 @@ interface Document {
   summary?: string;
   ocrText?: string;
   status?: string;
+  convertedDocuments?: ConvertedDocument[];
+}
+
+const CONVERSION_MAP: Record<string, string[]> = {
+  pdf: ['html'],
+  docx: ['pdf', 'odt', 'html', 'txt'],
+  odt: ['pdf', 'docx', 'html', 'txt'],
+  html: ['pdf', 'docx', 'odt'],
+  txt: ['pdf', 'docx', 'odt', 'html'],
+};
+
+const MIME_TYPES: Record<string, string> = {
+  pdf: 'application/pdf',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  odt: 'application/vnd.oasis.opendocument.text',
+  html: 'text/html',
+  txt: 'text/plain',
+};
+
+function getFormats(doc: Document): string {
+  if (!doc.convertedDocuments || doc.convertedDocuments.length === 0)
+    return doc.format;
+  return doc.format + ', ' + doc.convertedDocuments.map(c => c.targetFormat.toUpperCase()).join(', ');
+}
+
+function getAvailableConversions(doc: Document): string[] {
+  return CONVERSION_MAP[doc.format?.toLowerCase()] ?? [];
 }
 
 export default function App() {
@@ -35,6 +73,10 @@ export default function App() {
   const [editingDoc, setEditingDoc] = useState<Document | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editFormat, setEditFormat] = useState('');
+
+  const [showConvert, setShowConvert] = useState(false);
+  const [converting, setConverting] = useState(false);
+  const [downloading, setDownloading] = useState(false);
 
   const fetchDocuments = async () => {
     try {
@@ -62,13 +104,16 @@ export default function App() {
 
     setUploading(true);
     try {
+      const ext = fileName.split('.').pop()?.toLowerCase() ?? 'pdf';
       const formData = new FormData();
       formData.append('title', title);
-      formData.append('format', fileName.split('.').pop()?.toUpperCase() ?? 'PDF');
+      //formData.append('format', fileName.split('.').pop()?.toUpperCase() ?? 'PDF');
+      formData.append('format', ext.toUpperCase());
       formData.append('file', {
         uri: fileUri,
         name: fileName,
-        type: 'application/pdf',
+        //type: 'application/pdf',
+        type: MIME_TYPES[ext] ?? 'application/octet-stream',
       } as any);
 
       const res = await fetch(API_URL, {
@@ -92,7 +137,14 @@ export default function App() {
   };
 
   const pickAndUpload = async () => {
-    const result = await getDocumentAsync({ type: 'application/pdf' });
+    const result = await getDocumentAsync({ type: [
+        'application/pdf',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/vnd.oasis.opendocument.text',
+        'text/html',
+        'text/plain',
+      ],
+    });
     if (!result.canceled && result.assets.length > 0) {
       await uploadDocument(result.assets[0].uri, result.assets[0].name);
     }
@@ -150,38 +202,94 @@ export default function App() {
     }
   };
 
-  /*const renderDoc = ({ item }: { item: Document }) => (
-    <TouchableOpacity style={styles.card} onPress={() => setSelectedDoc(item)}>
-      <Text style={styles.cardTitle}>{item.title}</Text>
-      <Text style={styles.cardMeta}>
-        {item.format} · {item.status ?? 'PENDING'}
-      </Text>
-      {item.summary && (
-        <Text style={styles.cardSummary} numberOfLines={2}>
-          {item.summary}
-        </Text>
-      )}
-    </TouchableOpacity>
-  );*/
+  const startConvert = (doc: Document) => {
+    setSelectedDoc(doc);
+    setShowConvert(true);
+  };
 
-  /*const renderDoc = ({ item }: { item: Document }) => (
-    <TouchableOpacity style={styles.card} onPress={() => setSelectedDoc(item)}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Text style={styles.cardTitle}>{item.title}</Text>
-        <TouchableOpacity onPress={() => deleteDocument(item)}>
-          <Text style={{ color: '#dc3545', fontWeight: 'bold' }}>✕</Text>
-        </TouchableOpacity>
-      </View>
-      <Text style={styles.cardMeta}>
-        {item.format} · {item.status ?? 'PENDING'}
-      </Text>
-      {item.summary && (
-        <Text style={styles.cardSummary} numberOfLines={2}>
-          {item.summary}
-        </Text>
-      )}
-    </TouchableOpacity>
-  );*/
+  const convertTo = async (targetFormat: string) => {
+    if (!selectedDoc) return;
+    setConverting(true);
+    try {
+      const res = await fetch(`${API_URL}/${selectedDoc.id}/convert`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ targetFormat }),
+      });
+
+      if (res.ok || res.status === 202) {
+        Alert.alert('Success', `Conversion to ${targetFormat.toUpperCase()} started!`);
+        setShowConvert(false);
+        setTimeout(fetchDocuments, 5000);
+      } else {
+        const err = await res.json();
+        Alert.alert('Error', err.error ?? 'Conversion failed.');
+      }
+    } catch (e: any) {
+      Alert.alert('Error', e.message);
+    } finally {
+      setConverting(false);
+    }
+  };
+
+  const downloadFile = async (url: string, fileName: string) => {
+    setDownloading(true);
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`Server error: ${res.status}`);
+
+      const arrayBuffer = await res.arrayBuffer();
+      /*const base64 = btoa(String.fromCharCode(...new Uint8Array(arrayBuffer)));
+      const fileUri = FileSystem.documentDirectory + fileName;
+
+      await FileSystem.writeAsStringAsync(fileUri, base64, {
+        encoding: FileSystem.EncodingType.Base64,
+      });*/
+
+      const bytes = new Uint8Array(arrayBuffer);
+
+      // Chunked Konvertierung (vermeidet Stack Overflow)
+      let binary = '';
+      const chunkSize = 8192;
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        const chunk = bytes.subarray(i, i + chunkSize);
+        binary += String.fromCharCode.apply(null, chunk as unknown as number[]);
+      }
+      const base64 = btoa(binary);
+
+      const fileUri = FileSystem.documentDirectory + fileName;
+      await FileSystem.writeAsStringAsync(fileUri, base64, {
+        encoding: FileSystem.EncodingType.Base64,
+      });
+
+      if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(fileUri, {
+          mimeType: MIME_TYPES[fileName.split('.').pop()?.toLowerCase() ?? ''] ?? 'application/octet-stream',
+          dialogTitle: 'Share file',
+        });
+      } else {
+        Alert.alert('Saved', `File saved to: ${fileUri}`);
+      }
+    } catch (e: any) {
+      Alert.alert('Error', e.message);
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  const downloadOriginal = (doc: Document) => {
+    downloadFile(
+      `${API_URL}/${doc.id}/download-original`,
+      `${doc.title}.${doc.format.toLowerCase()}`
+    );
+  };
+
+  const downloadConverted = (doc: Document, format: string) => {
+    downloadFile(
+      `${API_URL}/${doc.id}/download/${format}`,
+      `${doc.title}.${format}`
+    );
+  };
 
   const renderDoc = ({ item }: { item: Document }) => (
     <TouchableOpacity style={styles.card} onPress={() => setSelectedDoc(item)}>
@@ -197,7 +305,7 @@ export default function App() {
         </View>
       </View>
       <Text style={styles.cardMeta}>
-        {item.format} · {item.status ?? 'PENDING'}
+        {getFormats(item)} · {item.status ?? 'PENDING'}
       </Text>
       {item.summary && (
         <Text style={styles.cardSummary} numberOfLines={2}>
@@ -228,7 +336,7 @@ export default function App() {
           {uploading ? (
             <ActivityIndicator color="#fff" />
           ) : (
-            <Text style={styles.uploadBtnText}>Upload PDF</Text>
+            <Text style={styles.uploadBtnText}>Upload Document</Text>
           )}
         </TouchableOpacity>
         {/* Hidden file picker — replaced by expo-document-picker */}
@@ -254,37 +362,116 @@ export default function App() {
         onRequestClose={() => setSelectedDoc(null)}
       >
         <View style={styles.modalOverlay}>
-          <ScrollView style={styles.modalContent} contentContainerStyle={{ padding: 24, gap: 12 }}>
-            <Text style={styles.modalTitle}>{selectedDoc?.title}</Text>
-            <Text style={styles.modalMeta}>
-              {selectedDoc?.format} · {selectedDoc?.status}
-            </Text>
-
-            {selectedDoc?.summary ? (
-              <View style={styles.summaryBox}>
-                <Text style={styles.summaryLabel}>AI Summary</Text>
-                <Text>{selectedDoc.summary}</Text>
-              </View>
-            ) : (
-              <Text style={styles.hint}>No summary yet...</Text>
-            )}
-
-            {selectedDoc?.ocrText && (
-              <Text style={styles.ocrText} numberOfLines={20}>
-                {selectedDoc.ocrText}
+          { selectedDoc && (
+            <ScrollView style={styles.modalContent} contentContainerStyle={{ padding: 24, gap: 12 }}>
+              <Text style={styles.modalTitle}>{selectedDoc?.title}</Text>
+              <Text style={styles.modalMeta}>
+                {selectedDoc?.format} · {selectedDoc?.status}
               </Text>
-            )}
 
-            <TouchableOpacity
-              style={styles.closeBtn}
-              onPress={() => setSelectedDoc(null)}
-            >
-              <Text style={styles.closeBtnText}>Close</Text>
-            </TouchableOpacity>
-          </ScrollView>
+              {selectedDoc?.summary ? (
+                <View style={styles.summaryBox}>
+                  <Text style={styles.summaryLabel}>AI Summary</Text>
+                  <Text>{selectedDoc.summary}</Text>
+                </View>
+              ) : (
+                <Text style={styles.hint}>No summary yet...</Text>
+              )}
+
+              {selectedDoc?.ocrText && (
+                <Text style={styles.ocrText} numberOfLines={20}>
+                  {selectedDoc.ocrText}
+                </Text>
+              )}
+
+              {/* Download-Buttons */}
+              <View style={styles.downloadSection}>
+                <Text style={styles.downloadLabel}>Available Formats:</Text>
+
+                <TouchableOpacity
+                  style={styles.downloadBtn}
+                  disabled={downloading}
+                  onPress={() => downloadOriginal(selectedDoc!)}
+                >
+                  {downloading ? <ActivityIndicator color="#fff" /> : (
+                    <Text style={styles.downloadBtnText}>⬇ {selectedDoc!.format.toUpperCase()} (Original)</Text>
+                  )}
+                </TouchableOpacity>
+
+                {selectedDoc?.convertedDocuments?.map(conv => (
+                  <TouchableOpacity
+                    key={conv.id}
+                    style={styles.downloadBtn}
+                    disabled={downloading}
+                    onPress={() => downloadConverted(selectedDoc!, conv.targetFormat)}
+                  >
+                    <Text style={styles.downloadBtnText}>⬇ {conv.targetFormat.toUpperCase()}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              {/* Convert-Button */}
+              <TouchableOpacity
+                style={styles.convertBtn}
+                onPress={() => setShowConvert(true)}
+              >
+                <Text style={styles.convertBtnText}>Convert Document</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.closeBtn}
+                onPress={() => setSelectedDoc(null)}
+              >
+                <Text style={styles.closeBtnText}>Close</Text>
+              </TouchableOpacity>
+            </ScrollView>
+          )}
         </View>
       </Modal>
 
+      {/* Convert Modal */}
+      <Modal
+        visible={showConvert}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowConvert(false)}
+      >
+        <View style={styles.modalOverlay}>
+          { selectedDoc && (
+            <View style={{ ...styles.modalContent, padding: 24, gap: 12 }}>
+              <Text style={styles.modalTitle}>
+                Convert {selectedDoc?.format} to:
+              </Text>
+
+              {getAvailableConversions(selectedDoc!).length === 0 ? (
+                <Text style={styles.hint}>No conversions available for this format.</Text>
+              ) : (
+                getAvailableConversions(selectedDoc!).map(fmt => (
+                  <TouchableOpacity
+                    key={fmt}
+                    style={styles.convertOptionBtn}
+                    disabled={converting}
+                    onPress={() => convertTo(fmt)}
+                  >
+                    {converting ? <ActivityIndicator color="#fff" /> : (
+                      <Text style={styles.convertOptionText}>{fmt.toUpperCase()}</Text>
+                    )}
+                  </TouchableOpacity>
+                ))
+              )}
+
+              <TouchableOpacity
+                style={{ ...styles.closeBtn, backgroundColor: '#6c757d' }}
+                onPress={() => setShowConvert(false)}
+              >
+                <Text style={styles.closeBtnText}>Cancel</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+        </View>
+      </Modal>
+
+      {/* Edit Modal */}
       <Modal
         visible={editingDoc !== null}
         transparent
@@ -354,4 +541,12 @@ const styles = StyleSheet.create({
   hint: { color: '#999', fontStyle: 'italic' },
   closeBtn: { backgroundColor: '#1976d2', padding: 12, borderRadius: 8, alignItems: 'center', marginTop: 8 },
   closeBtnText: { color: '#fff', fontWeight: '600' },
+  downloadSection: { marginTop: 12, gap: 8 },
+  downloadLabel: { fontWeight: 'bold', fontSize: 14, marginBottom: 4 },
+  downloadBtn: { backgroundColor: '#28a745', padding: 12, borderRadius: 8, alignItems: 'center' },
+  downloadBtnText: { color: '#fff', fontWeight: '600', fontSize: 14 },
+  convertBtn: { backgroundColor: '#fd7e14', padding: 12, borderRadius: 8, alignItems: 'center', marginTop: 8 },
+  convertBtnText: { color: '#fff', fontWeight: '600', fontSize: 14 },
+  convertOptionBtn: { backgroundColor: '#1976d2', padding: 12, borderRadius: 8, alignItems: 'center' },
+  convertOptionText: { color: '#fff', fontWeight: '600', fontSize: 14 },
 });

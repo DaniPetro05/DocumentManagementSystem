@@ -12,6 +12,7 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends \
     tesseract-ocr \
     tesseract-ocr-eng \
+    libreoffice-writer \
     ghostscript \
     && rm -rf /var/lib/apt/lists/*
 

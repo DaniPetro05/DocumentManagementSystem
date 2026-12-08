@@ -68,4 +68,20 @@ export class DocumentServiceService {
   deleteDocument(id: number) {
     return this.http.delete<void>(`${this.url}/${id}`);
   }
+
+  convertDocument(id: number, targetFormat: string): Observable<any> {
+    return this.http.post(`${this.url}/${id}/convert`, { targetFormat });
+  }
+
+  downloadConverted(id: number, format: string): Observable<Blob> {
+    return this.http.get(`${this.url}/${id}/download/${format}`, {
+      responseType: 'blob'
+    });
+  }
+
+  downloadOriginal(id: number): Observable<Blob> {
+    return this.http.get(`${this.url}/${id}/download-original`, {
+      responseType: 'blob'
+    });
+  }
 }

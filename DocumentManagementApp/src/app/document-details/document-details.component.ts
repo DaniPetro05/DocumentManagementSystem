@@ -24,6 +24,19 @@ export class DocumentDetailsComponent implements OnInit, OnDestroy {
 
   selectedDocument: Document | null = null;
 
+  showConvertDialog: boolean = false;
+
+  availableFormats(doc: Document): string[] {
+    const map: Record<string, string[]> = {
+      'pdf':  ['html'],
+      'docx': ['pdf', 'odt', 'html', 'txt'],
+      'odt':  ['pdf', 'docx', 'html', 'txt'],
+      'html': ['pdf', 'docx', 'odt'],
+      'txt':  ['pdf', 'docx', 'odt', 'html']
+    };
+    return map[doc.format?.toLowerCase()] ?? [];
+  }
+
   message: string = '';
   errorMessage: string = '';
 
@@ -59,42 +72,6 @@ export class DocumentDetailsComponent implements OnInit, OnDestroy {
     return ext;
   }
 
-  /*createDocument(): void {
-    this.message = '';
-    this.errorMessage = '';
-
-    if (!this.newDocument.title.trim()) {
-      this.errorMessage = 'Please enter a document title.';
-      return;
-    }
-
-    if (!this.newDocument.format.trim()) {
-      this.errorMessage = 'Please enter a document format.';
-      return;
-    }
-
-    this.DocumentService.createDocument(this.newDocument).subscribe({
-      next: createdDocument => {
-        console.log('Document created:', createdDocument);
-
-        this.message = 'Document created successfully!';
-
-        this.DocumentService.list.push(createdDocument);
-
-        this.newDocument = {
-          id: 0,
-          title: '',
-          format: ''
-        };
-      },
-
-      error: err => {
-        console.error('Error creating document:', err);
-        this.errorMessage = 'Could not create the document.';
-      }
-    });
-  }*/
-
   createDocument(): void {
     this.message = '';
     this.errorMessage = '';
@@ -108,23 +85,6 @@ export class DocumentDetailsComponent implements OnInit, OnDestroy {
       this.updateDocument();
       return;
     }
-
-    /*if (!this.newDocument.format.trim()) {
-      this.errorMessage = 'Please enter a document format.';
-      return;
-    }*/
-
-    /*this.DocumentService.createDocument(this.newDocument).subscribe({
-      next: createdDocument => {
-        this.message = 'Document created successfully!';
-        this.DocumentService.list.push(createdDocument);
-        this.newDocument = { id: 0, title: '', format: '' };
-      },
-      error: err => {
-        console.error('Error creating document:', err);
-        this.errorMessage = 'Could not create the document.';
-      }
-    });*/
 
     if (!this.selectedFile) {
       this.errorMessage = 'Please select a file to upload.';
@@ -221,10 +181,58 @@ export class DocumentDetailsComponent implements OnInit, OnDestroy {
   }
 
   convertDocument(document: Document): void {
-    //Conversion wird in einem anderem Sprint implementiert
-    this.message =
-      `Document conversion for "${document.title}" is not available yet.`;
-    this.errorMessage = '';
+    this.selectedDocument = document;
+    this.showConvertDialog = true;
+  }
+
+  convertTo(targetFormat: string): void {
+    if (!this.selectedDocument) return;
+    const id = this.selectedDocument.id;
+
+    this.DocumentService.convertDocument(id, targetFormat).subscribe({
+      next: () => {
+        this.message = `Conversion to ${targetFormat} started!`;
+        this.showConvertDialog = false;
+        setTimeout(() => {
+          this.DocumentService.subscribeContent();
+          this.selectedDocument = this.DocumentService.list.find(d => d.id === id) ?? null;
+        }, 5000);
+      },
+      error: err => {
+        console.error(err);
+        this.errorMessage = 'Conversion failed.';
+      }
+    });
+  }
+
+  downloadConverted(document: Document, format: string): void {
+    this.DocumentService.downloadConverted(document.id, format)
+      .subscribe(blob => {
+        const url = URL.createObjectURL(blob);
+        const a = window.document.createElement('a');
+        a.href = url;
+        a.download = `${document.title}.${format}`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+  }
+
+  downloadOriginal(document: Document): void {
+    this.DocumentService.downloadOriginal(document.id)
+      .subscribe(blob => {
+        const url = URL.createObjectURL(blob);
+        const a = window.document.createElement('a');
+        a.href = url;
+        a.download = `${document.title}.${document.format.toLowerCase()}`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+  }
+
+  getFormats(doc: Document): string {
+    if (!doc.convertedDocuments || doc.convertedDocuments.length === 0)
+      return doc.format;
+    return doc.format + ', ' + doc.convertedDocuments.map(c => c.targetFormat.toUpperCase()).join(', ');
   }
 
   cancelEdit(): void {

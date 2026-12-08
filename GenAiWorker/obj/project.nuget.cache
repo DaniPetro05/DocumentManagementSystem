@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "+W8ZIlyMqtE=",
+  "dgSpecHash": "2Z702eVX4l8=",
   "success": true,
-  "projectFilePath": "c:\\Users\\Usman\\Desktop\\Dateien\\FH Technikum\\Software Engineering 3\\Projekt\\DocumentManagementSystem\\GenAiWorker\\GenAiWorker.csproj",
+  "projectFilePath": "C:\\Users\\Usman\\Desktop\\Dateien\\FH Technikum\\Software Engineering 3\\Projekt\\DocumentManagementSystem\\GenAiWorker\\GenAiWorker.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\Usman\\.nuget\\packages\\google.apis\\1.69.0\\google.apis.1.69.0.nupkg.sha512",
     "C:\\Users\\Usman\\.nuget\\packages\\google.apis.auth\\1.69.0\\google.apis.auth.1.69.0.nupkg.sha512",
