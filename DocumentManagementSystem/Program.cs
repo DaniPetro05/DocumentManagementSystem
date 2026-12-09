@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Extensions;
 using DocumentManagementSystem.Services;
 
-public class Program
+public partial class Program
 {
     public static async Task Main(string[] args)
     {

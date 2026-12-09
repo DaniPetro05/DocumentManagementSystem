@@ -204,6 +204,25 @@ services:
   #paperless-broker:
    # image: redis:alpine
 
+  batch-processor:
+    build:
+      context: .
+      dockerfile: BatchProcessor/Dockerfile
+    environment:
+      - Batch__InputFolder=/data/input
+      - Batch__ArchiveFolder=/data/archive
+      - Batch__FilePattern=access-log-*.xml
+      - Batch__Schedule=01:00:00
+      - Batch__RemoveAfterProcess=false
+      - ConnectionStrings__Default=Host=postgres;Database=documentsystem;Username=postgres;Password=root
+    volumes:
+      - ./BatchProcessor/sample-logs:/data/input
+      - ./BatchProcessor/archive:/data/archive
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   postgres_data:
   #paperless_data:
