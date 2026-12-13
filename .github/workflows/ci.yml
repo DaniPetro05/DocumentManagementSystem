@@ -15,22 +15,22 @@ jobs:
     name: Run Integration & Unit Tests
     runs-on: ubuntu-latest
 
-    name: Checkout project code
+  - name: Checkout project code
     uses: actions/checkout@v5
 
-    name: Setup .NET 8 SDK
+  - name: Setup .NET 8 SDK
     uses: actions/setup-dotnet@v5
     with:
       dotnet-version: '8.0.x'
 
-    name: Run docker containers
+  - name: Run docker containers
     uses: docker compose up -d postgres rabbitmq minio conversion-worker
 
-    name: Run unit tests
+  - name: Run unit tests
     run: dotnet test IntegrationTests/ --verbosity normal
 
-    name: Run batch processor
+  - name: Run batch processor
     run: docker compose up -d batch-processor
 
-    name: Run docker processor logs
+  - name: Run docker processor logs
     run: docker compose logs batch-processor
