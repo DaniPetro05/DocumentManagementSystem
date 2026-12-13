@@ -11,9 +11,12 @@ public class RabbitMqPublisher : IDisposable
 {
     private readonly IEnvironment _environment;
     private readonly IConnection _connection;
-    private readonly IPublisher _publisher;
+    private readonly IPublisher _ocrPublisher;
+    private readonly IPublisher _convertPublisher;
     private readonly ILogger<RabbitMqPublisher> _logger;
-    private const string QueueName = "ocr-queue";
+
+    private const string OcrQueueName = "ocr-queue";
+    private const string ConvertQueueName = "convert-queue";
 
     public RabbitMqPublisher(IConfiguration config, ILogger<RabbitMqPublisher> logger)
     {
@@ -33,14 +36,17 @@ public class RabbitMqPublisher : IDisposable
             _connection = _environment.CreateConnectionAsync().GetAwaiter().GetResult();
 
             var management = _connection.Management();
-            var queueSpec = management.Queue(QueueName).Type(QueueType.QUORUM);
-            queueSpec.DeclareAsync().GetAwaiter().GetResult();
 
-            _publisher = _connection.PublisherBuilder()
-                .Queue(QueueName)
-                .BuildAsync().GetAwaiter().GetResult();
+            //OCR Queue
+            management.Queue(OcrQueueName).Type(QueueType.QUORUM).DeclareAsync().GetAwaiter().GetResult();
+            _ocrPublisher = _connection.PublisherBuilder().Queue(OcrQueueName).BuildAsync().GetAwaiter().GetResult();
 
-            _logger.LogInformation("RabbitMQ connected. Queue '{Queue}' ready.", QueueName);
+            //Convert Queue
+            management.Queue(ConvertQueueName).Type(QueueType.QUORUM).DeclareAsync().GetAwaiter().GetResult();
+            _convertPublisher = _connection.PublisherBuilder().Queue(ConvertQueueName).BuildAsync().GetAwaiter().GetResult();
+
+            _logger.LogInformation("RabbitMQ connected. Queues '{Ocr}' and '{Convert}' ready.",
+                OcrQueueName, ConvertQueueName);
         }
         catch (Exception ex)
         {
@@ -51,19 +57,29 @@ public class RabbitMqPublisher : IDisposable
 
     public async Task PublishDocumentAsync(DocumentMessage message)
     {
+        await PublishAsync(_ocrPublisher, OcrQueueName, message);
+    }
+
+    public async Task PublishConversionAsync(DocumentMessage message)
+    {
+        await PublishAsync(_convertPublisher, ConvertQueueName, message);
+    }
+
+    private async Task PublishAsync(IPublisher publisher, string queueName, DocumentMessage message)
+    {
         try
         {
             var json = JsonSerializer.Serialize(message);
             var body = Encoding.UTF8.GetBytes(json);
             var amqpMessage = new AmqpMessage(body);
 
-            var result = await _publisher.PublishAsync(amqpMessage);
+            var result = await publisher.PublishAsync(amqpMessage);
 
             if (result.Outcome.State != OutcomeState.Accepted)
                 throw new MessagingException($"Message rejected: {result.Outcome.State}");
 
             _logger.LogInformation("Published to '{Queue}': DocId={Id}, Title='{Title}'",
-                QueueName, message.DocumentId, message.Title);
+                queueName, message.DocumentId, message.Title);
         }
         catch (MessagingException) { throw; }
         catch (Exception ex)
@@ -75,7 +91,8 @@ public class RabbitMqPublisher : IDisposable
 
     public void Dispose()
     {
-        _publisher?.CloseAsync().GetAwaiter().GetResult();
+        _ocrPublisher?.CloseAsync().GetAwaiter().GetResult();
+        _convertPublisher?.CloseAsync().GetAwaiter().GetResult();
         _connection?.Dispose();
         _environment?.CloseAsync().GetAwaiter().GetResult();
     }

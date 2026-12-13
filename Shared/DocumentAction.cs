@@ -4,5 +4,6 @@ public enum DocumentAction
 {
     Created,
     Updated,
-    Deleted
+    Deleted,
+    Convert
 }

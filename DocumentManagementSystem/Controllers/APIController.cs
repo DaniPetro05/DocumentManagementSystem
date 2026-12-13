@@ -15,6 +15,16 @@ public class APIController : ControllerBase
     private readonly RabbitMqPublisher _publisher;
     private readonly MinioService _minioService;
     private readonly ILogger<APIController> _logger;
+    public record ConvertRequest(string TargetFormat);
+
+    private static readonly Dictionary<string, string[]> SupportedConversions = new()
+    {
+        ["pdf"]  = ["html"],
+        ["docx"] = ["pdf", "odt", "html", "txt"],
+        ["odt"]  = ["pdf", "docx", "html", "txt"],
+        ["html"] = ["pdf", "docx", "odt"],
+        ["txt"]  = ["pdf", "docx", "odt", "html"]
+    };
 
     public APIController(AppDbContext appDbContext, RabbitMqPublisher publisher, MinioService minioService, ILogger<APIController> logger)
     {
@@ -23,34 +33,6 @@ public class APIController : ControllerBase
         _minioService = minioService;
         _logger = logger;
     }
-
-    /*[HttpPost]
-    public async Task<ActionResult<Document>> CreateDocument([FromBody] Document document)
-    {
-        _appDbContext.Documents.Add(document);
-        await _appDbContext.SaveChangesAsync();
-
-        return CreatedAtAction(nameof(GetDocumentById), new { id = document.Id }, document);
-    }*/
-
-    /*[HttpPost]
-    public async Task<ActionResult<Document>> CreateDocument([FromBody] Document document)
-    {
-        _appDbContext.Documents.Add(document);
-        await _appDbContext.SaveChangesAsync();
-
-        var message = new DocumentMessage
-        {
-            DocumentId = document.Id,
-            Title = document.Title,
-            Format = document.Format,
-            Action = DocumentAction.Created
-        };
-        
-        await _publisher.PublishDocumentAsync(message);
-
-        return CreatedAtAction(nameof(GetDocumentById), new { id = document.Id }, document);
-    }*/
 
     [HttpPost]
     [RequestFormLimits(MultipartBodyLengthLimit = 50 * 1024 * 1024)]   //50 MB ist das Limit
@@ -95,13 +77,19 @@ public class APIController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<List<Document>>> GetDocument()
     {
-        return Ok(await _appDbContext.Documents.ToListAsync());
+        //return Ok(await _appDbContext.Documents.ToListAsync());
+        return Ok(await _appDbContext.Documents
+            .Include(d => d.ConvertedDocuments)
+            .ToListAsync());
     }
 
     [HttpGet("{id:int}")]
     public async Task<ActionResult<Document>> GetDocumentById(int id)
     {
-        var document = await _appDbContext.Documents.FindAsync(id);
+        //var document = await _appDbContext.Documents.FindAsync(id);
+        var document = await _appDbContext.Documents
+            .Include(d => d.ConvertedDocuments)
+            .FirstOrDefaultAsync(d => d.Id == id);
 
         if (document == null)
         {
@@ -110,24 +98,6 @@ public class APIController : ControllerBase
 
         return Ok(document);
     }
-
-
-    /*[HttpPut("{id:int}")]
-    public async Task<IActionResult> UpdateDocument(int id, [FromBody] Document updatedDocument)
-    {
-        var document = await _appDbContext.Documents.FindAsync(id);
-
-        if (document == null)
-        {
-            return NotFound();
-        }
-
-        document.Title = updatedDocument.Title;
-
-        await _appDbContext.SaveChangesAsync();
-
-        return NoContent();
-    }*/
 
     [HttpPut("{id:int}")]
     public async Task<IActionResult> UpdateDocument(int id, [FromBody] Document updatedDocument)
@@ -148,14 +118,6 @@ public class APIController : ControllerBase
         try
         {
             await _appDbContext.SaveChangesAsync();
-
-            /*await _publisher.PublishDocumentAsync(new DocumentMessage
-            {
-                DocumentId = document.Id,
-                Title = document.Title,
-                Format = document.Format,
-                Action = DocumentAction.Updated
-            });*/
         }
         catch (DbUpdateException ex)
         {
@@ -178,14 +140,82 @@ public class APIController : ControllerBase
         _appDbContext.Documents.Remove(document);
         await _appDbContext.SaveChangesAsync();
 
-        /*await _publisher.PublishDocumentAsync(new DocumentMessage
+        return NoContent();
+    }
+
+    [HttpPost("{id:int}/convert")]
+    public async Task<IActionResult> ConvertDocument(int id, [FromBody] ConvertRequest request)
+    {
+        var document = await _appDbContext.Documents.FindAsync(id);
+        if (document == null) return NotFound();
+
+        var targetFormat = request.TargetFormat.ToLower();
+        var sourceFormat = document.Format.ToLower();
+
+        if (!SupportedConversions.TryGetValue(sourceFormat, out var targets)
+            || !targets.Contains(targetFormat))
+        {
+            return BadRequest(new
+            {
+                error = $"Conversion from '{sourceFormat}' to '{targetFormat}' is not supported.",
+                supported = SupportedConversions.TryGetValue(sourceFormat, out var t) ? t : Array.Empty<string>()
+            });
+        }
+
+        /*var validFormats = new[] { "pdf", "docx", "odt", "html", "txt" };
+        var targetFormat = request.TargetFormat.ToLower();
+        if (!validFormats.Contains(targetFormat))
+            return BadRequest(new { error = $"Unsupported format: {request.TargetFormat}" });*/
+
+        var message = new DocumentMessage
         {
             DocumentId = document.Id,
             Title = document.Title,
             Format = document.Format,
-            Action = DocumentAction.Deleted
-        });*/
+            MinioObjectPath = document.MinioObjectPath,
+            Action = DocumentAction.Convert,
+            TargetFormat = targetFormat
+        };
 
-        return NoContent();
+        await _publisher.PublishConversionAsync(message);
+        return Accepted(new { message = "Conversion started." });
     }
+
+    [HttpGet("{id:int}/download/{format}")]
+    public async Task<IActionResult> DownloadConverted(int id, string format)
+    {
+        var converted = await _appDbContext.ConvertedDocuments
+            .Include(c => c.Document)
+            .FirstOrDefaultAsync(c => c.DocumentId == id && c.TargetFormat == format.ToLower());
+
+        if (converted == null)
+            return NotFound(new { error = "Converted file not found." });
+
+        var stream = await _minioService.DownloadObjectAsync(converted.MinioObjectPath);
+        var fileName = $"{converted.Document.Title}.{converted.TargetFormat}";
+
+        return File(stream, GetMimeType(converted.TargetFormat), fileName);
+    }
+
+    [HttpGet("{id:int}/download-original")]
+    public async Task<IActionResult> DownloadOriginal(int id)
+    {
+        var document = await _appDbContext.Documents.FindAsync(id);
+        if (document == null) return NotFound();
+
+        var stream = await _minioService.DownloadObjectAsync(document.MinioObjectPath);
+        var fileName = $"{document.Title}.{document.Format.ToLower()}";
+
+        return File(stream, GetMimeType(document.Format.ToLower()), fileName);
+    }
+
+    private static string GetMimeType(string format) => format.ToLower() switch
+    {
+        "pdf" => "application/pdf",
+        "docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "odt" => "application/vnd.oasis.opendocument.text",
+        "html" => "text/html",
+        "txt" => "text/plain",
+        _ => "application/octet-stream"
+    };
 }

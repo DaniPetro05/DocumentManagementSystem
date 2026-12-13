@@ -58,7 +58,7 @@
           "dependencies": {
             "Elastic.Clients.Elasticsearch": {
               "target": "Package",
-              "version": "[9.5.3, )"
+              "version": "[8.15.0, )"
             },
             "Microsoft.Extensions.Hosting": {
               "target": "Package",

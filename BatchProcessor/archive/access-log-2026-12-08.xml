@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AccessLog>
+  <Source>ExternalSystem-A</Source>
+  <GeneratedAt>2026-12-08T01:00:00Z</GeneratedAt>
+  <Entries>
+    <Entry>
+      <Id>log-001</Id>
+      <Timestamp>2026-12-07T14:23:01Z</Timestamp>
+      <IpAddress>192.168.1.105</IpAddress>
+      <UserId>user42</UserId>
+      <Action>LOGIN</Action>
+      <Resource>/api/documentmanagement</Resource>
+      <Status>200</Status>
+      <DurationMs>45</DurationMs>
+    </Entry>
+    <Entry>
+      <Id>log-002</Id>
+      <Timestamp>2026-12-07T14:25:12Z</Timestamp>
+      <IpAddress>192.168.1.105</IpAddress>
+      <UserId>user42</UserId>
+      <Action>UPLOAD</Action>
+      <Resource>/api/documentmanagement</Resource>
+      <Status>201</Status>
+      <DurationMs>1250</DurationMs>
+    </Entry>
+    <Entry>
+      <Id>log-003</Id>
+      <Timestamp>2026-12-07T14:30:44Z</Timestamp>
+      <IpAddress>10.0.0.55</IpAddress>
+      <UserId>user7</UserId>
+      <Action>DOWNLOAD</Action>
+      <Resource>/api/documentmanagement/3/download-original</Resource>
+      <Status>200</Status>
+      <DurationMs>89</DurationMs>
+    </Entry>
+    <Entry>
+      <Id>log-004</Id>
+      <Timestamp>2026-12-07T15:01:00Z</Timestamp>
+      <IpAddress>172.16.0.12</IpAddress>
+      <UserId>anonymous</UserId>
+      <Action>ERROR</Action>
+      <Resource>/api/documentmanagement/999</Resource>
+      <Status>404</Status>
+      <DurationMs>3</DurationMs>
+    </Entry>
+  </Entries>
+</AccessLog>

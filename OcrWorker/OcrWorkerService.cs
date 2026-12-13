@@ -1,5 +1,6 @@
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
+using RabbitMQ.Client.Exceptions;
 using System.Text;
 using System.Text.Json;
 using Shared;
@@ -7,6 +8,8 @@ using OcrWorker.Services;
 using Minio;
 using Minio.DataModel.Args;
 using Tesseract;
+using System.Diagnostics;
+using Npgsql;
 
 namespace OcrWorker;
 
@@ -21,7 +24,9 @@ public class OcrWorkerService : BackgroundService
     private readonly PdfToImageConverter _pdfConverter;
     private const string QueueName = "ocr-queue";
     private const string IndexQueueName = "index-queue";
+    private const string GenAiQueueName = "genai-queue";
     private const string BucketName = "documents";
+    private readonly string _dbConnectionString;
 
     public OcrWorkerService(ILogger<OcrWorkerService> logger, IConfiguration config)
     {
@@ -41,6 +46,9 @@ public class OcrWorkerService : BackgroundService
         _tesseract = new TesseractEngine(tessDataPath, "eng", EngineMode.LstmOnly);
 
         _pdfConverter = new PdfToImageConverter();
+
+        _dbConnectionString = config["ConnectionStrings__Default"]
+            ?? "Host=postgres;Database=documentsystem;Username=postgres;Password=root";
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -53,13 +61,35 @@ public class OcrWorkerService : BackgroundService
             AutomaticRecoveryEnabled = true
         };
 
-        _connection = await factory.CreateConnectionAsync();
-        _channel = await _connection.CreateChannelAsync();
+        // Retry until RabbitMQ is reachable
+        int attempt = 0;
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                _connection = await factory.CreateConnectionAsync(stoppingToken);
+                break;
+            }
+            catch (Exception ex) when (ex is BrokerUnreachableException || ex is AggregateException)
+            {
+                attempt++;
+                var delay = TimeSpan.FromSeconds(Math.Min(30, 2 * attempt)); // 2s, 4s, 6s... max 30s
+                _logger.LogWarning(
+                    "RabbitMQ not reachable (attempt {Attempt}). Retrying in {Delay}s...",
+                    attempt, delay.TotalSeconds);
+                await Task.Delay(delay, stoppingToken);
+            }
+        }
+
+        if (stoppingToken.IsCancellationRequested) return;
+
+        _channel = await _connection!.CreateChannelAsync();
 
         var quorumArgs = new Dictionary<string, object?> { ["x-queue-type"] = "quorum" };
 
         await _channel.QueueDeclareAsync(QueueName, durable: true, exclusive: false, autoDelete: false, arguments: quorumArgs);
         await _channel.QueueDeclareAsync(IndexQueueName, durable: true, exclusive: false, autoDelete: false, arguments: quorumArgs);
+        await _channel.QueueDeclareAsync(GenAiQueueName, durable: true, exclusive: false, autoDelete: false, arguments: quorumArgs);
         await _channel.BasicQosAsync(0, 1, false);
 
         _logger.LogInformation("OCR Worker started. Listening on '{Queue}'.", QueueName);
@@ -82,32 +112,66 @@ public class OcrWorkerService : BackgroundService
 
             try
             {
-                //SPRINT 4: OCR processing will be written here
-                /*_logger.LogInformation(
-                    "Processing DocId={Id} ('{Title}', {Format}) — OCR not yet implemented.",
-                    msg.DocumentId, msg.Title, msg.Format);
+                var format = msg.Format.ToLower();
 
-                await _channel!.BasicAckAsync(ea.DeliveryTag, false);*/
-
-                /*_logger.LogInformation(
-                    "Processing DocId={Id} ('{Title}') — Action: {Action}",
-                    msg.DocumentId, msg.Title, msg.Action);
-
-                switch (msg.Action)
+                // Nicht-PDF: Text direkt extrahieren und an GenAI senden
+                if (format is "docx" or "odt" or "html" or "txt")
                 {
-                    case DocumentAction.Created:
-                        _logger.LogInformation("New document {Id} queued for OCR.", msg.DocumentId);
-                        break;
+                    _logger.LogInformation("Non-PDF file ({Format}) for DocId={Id}, extracting text directly.", format, msg.DocumentId);
 
-                    case DocumentAction.Updated:
-                        _logger.LogInformation("Document {Id} updated — will re-process if needed.", msg.DocumentId);
-                        break;
+                    var inputPath = await DownloadFromMinio(msg.MinioObjectPath);
+                    string textContent;
 
-                    case DocumentAction.Deleted:
-                        _logger.LogInformation("Document {Id} deleted — will clean up resources.", msg.DocumentId);
-                        break;
-                }*/
+                    if (format is "html" or "txt")
+                    {
+                        textContent = await File.ReadAllTextAsync(inputPath);
+                    }
+                    else
+                    {
+                        // DOCX/ODT: LibreOffice → TXT
+                        var outDir = Path.Combine(Path.GetTempPath(), $"text-{msg.DocumentId}");
+                        Directory.CreateDirectory(outDir);
 
+                        var psi = new ProcessStartInfo
+                        {
+                            FileName = "libreoffice",
+                            Arguments = $"--headless --convert-to txt:Text --outdir \"{outDir}\" \"{inputPath}\"",
+                            UseShellExecute = false,
+                            RedirectStandardError = true
+                        };
+                        using var process = Process.Start(psi)!;
+                        await process.WaitForExitAsync();
+
+                        var txtFile = Path.Combine(outDir, Path.GetFileNameWithoutExtension(inputPath) + ".txt");
+                        textContent = File.Exists(txtFile) ? await File.ReadAllTextAsync(txtFile) : "";
+                        Directory.Delete(outDir, recursive: true);
+                    }
+
+                    File.Delete(inputPath);
+
+                    if (string.IsNullOrWhiteSpace(textContent))
+                    {
+                        _logger.LogWarning("No text extracted for DocId={Id} ({Format}).", msg.DocumentId, format);
+                        await SetStatusFailedAsync(msg.DocumentId);
+                        await _channel!.BasicAckAsync(ea.DeliveryTag, false);
+                        return;
+                    }
+
+                    var textResult = new OcrResultMessage
+                    {
+                        DocumentId = msg.DocumentId,
+                        Title = msg.Title,
+                        TextContent = textContent.Trim(),
+                        MeanConfidence = 100.0,
+                        ProcessedAt = DateTime.UtcNow
+                    };
+
+                    var textJson = JsonSerializer.SerializeToUtf8Bytes(textResult);
+                    await _channel!.BasicPublishAsync(exchange: "", routingKey: GenAiQueueName, body: textJson);
+                    await _channel!.BasicAckAsync(ea.DeliveryTag, false);
+                    return;
+                }
+                
                 _logger.LogInformation(
                     "Processing DocId={Id} ('{Title}') — fetching from MinIO.",
                     msg.DocumentId, msg.Title);
@@ -143,12 +207,14 @@ public class OcrWorkerService : BackgroundService
                 };
 
                 var resultJson = JsonSerializer.SerializeToUtf8Bytes(ocrResult);
-                await _channel!.BasicPublishAsync(
-                    exchange: "", routingKey: IndexQueueName, body: resultJson);
+                await _channel!.BasicPublishAsync(exchange: "", routingKey: IndexQueueName, body: resultJson);
 
-                _logger.LogInformation(
-                    "OCR complete for DocId={Id}. Confidence: {Confidence:P1}. Published to index-queue.",
+                _logger.LogInformation("OCR complete for DocId={Id}. Confidence: {Confidence:P1}. Published to index-queue.",
                     msg.DocumentId, meanConfidence);
+
+                await _channel!.BasicPublishAsync(exchange: "", routingKey: GenAiQueueName, body: resultJson);
+
+                _logger.LogInformation("Published to genai-queue for DocId={Id}.", msg.DocumentId);
 
                 //5. Bereinige temp Dateien
                 Directory.Delete(workDir, recursive: true);
@@ -180,6 +246,26 @@ public class OcrWorkerService : BackgroundService
             .WithCallbackStream(stream => stream.CopyTo(fs)));
 
         return pdfPath;
+    }
+
+    private async Task SetStatusFailedAsync(int documentId)
+    {
+        if (documentId == 0) return;
+        try
+        {
+            await using var conn = new NpgsqlConnection(_dbConnectionString);
+            await conn.OpenAsync();
+            await using var cmd = conn.CreateCommand();
+            cmd.CommandText = """
+                UPDATE "Documents" SET "Status" = 'FAILED' WHERE "Id" = @id
+                """;
+            cmd.Parameters.AddWithValue("@id", documentId);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to set status to FAILED for DocId={Id}", documentId);
+        }
     }
 
     public override void Dispose()
