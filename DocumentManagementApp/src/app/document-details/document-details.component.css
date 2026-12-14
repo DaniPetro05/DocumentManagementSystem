@@ -7,7 +7,6 @@
 
 .create-document,
 .documents {
-  background-color: #f5f5f5;
   padding: 20px;
   margin-bottom: 30px;
   border-radius: 8px;
@@ -42,7 +41,6 @@ button {
   padding: 10px 20px;
 
   background-color: #1976d2;
-  color: white;
 
   border: none;
   border-radius: 5px;
@@ -57,19 +55,16 @@ button:hover {
 table {
   width: 100%;
   border-collapse: collapse;
-  background-color: white;
 }
 
 th,
 td {
   padding: 12px;
-  border-bottom: 1px solid #ddd;
   text-align: left;
 }
 
 th {
   background-color: #1976d2;
-  color: white;
 }
 
 .success {
@@ -100,7 +95,6 @@ th {
 }
 
 input:disabled {
-  background-color: #e9ecef;
   color: #6c757d;
   cursor: not-allowed;
 }
@@ -133,7 +127,6 @@ table {
 .document-detail {
   margin-top: 20px;
   padding: 20px;
-  background: white;
   border-radius: 8px;
   border: 1px solid #ddd;
 }
@@ -141,7 +134,6 @@ table {
 .document-detail h4 { margin-top: 0; }
 
 .summary-box {
-  background: #e8f4fd;
   padding: 15px;
   border-radius: 6px;
   margin: 12px 0;
@@ -152,7 +144,6 @@ table {
 .ocr-text {
   max-height: 300px;
   overflow-y: auto;
-  background: #f8f9fa;
   padding: 12px;
   border-radius: 4px;
   font-size: 13px;
