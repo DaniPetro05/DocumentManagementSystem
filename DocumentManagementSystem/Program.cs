@@ -3,27 +3,31 @@ using DAL;
 using Microsoft.EntityFrameworkCore;
 using Extensions;
 using DocumentManagementSystem.Services;
+using Minio;
 
 public partial class Program
 {
     public static async Task Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
-        //For later
-        /*builder.Services.AddCors(options =>
-        {
-            options.AddPolicy("SecurePolicy", policy =>
-            {
-                policy.WithOrigins("http://localhost:8080", "http://localhost:4200")
-                    .WithMethods("GET", "POST")        // Only required methods
-                    .AllowAnyHeader(); // Only necessary headers
-            });
-        });*/
+
+        var minioClient = new MinioClient()
+            .WithEndpoint(builder.Configuration["MINIO_ENDPOINT"] ?? "minio:9000")
+            .WithCredentials(
+                builder.Configuration["MINIO_ACCESS_KEY"] ?? "minioadmin",
+                builder.Configuration["MINIO_SECRET_KEY"] ?? "minioadmin")
+            .WithSSL(false)
+            .Build();
+
+        builder.Services.AddSingleton(minioClient);
 
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen();
         builder.Services.AddControllers();
-        //builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+        builder.Services.AddScoped<IRabbitMqPublisher, RabbitMqPublisher>();
+        builder.Services.AddScoped<IMinioService, MinioService>();
+
         builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
         
         builder.Services.AddSingleton<RabbitMqPublisher>();

@@ -1,4 +1,18 @@
-## HOWTO: Integration-Test & Batch-Processor
+## HOWTO: Unit-Tests, Integration-Test & Batch-Processor
+
+### Unit-Test
+
+1. Root Ordner oder Tests Ordner gehen.
+
+2. Befehl ausführen:
+   Falls Root Ordner:
+      dotnet test Tests/DocumentManagementSystem.Tests/
+   
+   Falls Tests Ordner:
+      dotnet test 
+
+3. Erwartet: 17/17 Tests PASS
+
 
 ### Integration-Test
 

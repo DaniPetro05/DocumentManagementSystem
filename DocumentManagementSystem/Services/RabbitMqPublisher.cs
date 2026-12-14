@@ -7,7 +7,7 @@ using DocumentManagementSystem.Models;
 
 namespace DocumentManagementSystem.Services;
 
-public class RabbitMqPublisher : IDisposable
+public class RabbitMqPublisher : IRabbitMqPublisher,IDisposable
 {
     private readonly IEnvironment _environment;
     private readonly IConnection _connection;

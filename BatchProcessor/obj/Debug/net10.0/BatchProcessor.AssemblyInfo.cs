@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("BatchProcessor")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+a915a6af616344e3368e191c3c855aa8f32edd84")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+1b114d3ad419c951d5e7354ccf5a7a3b650590a1")]
 [assembly: System.Reflection.AssemblyProductAttribute("BatchProcessor")]
 [assembly: System.Reflection.AssemblyTitleAttribute("BatchProcessor")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
