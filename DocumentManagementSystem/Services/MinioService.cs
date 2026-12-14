@@ -41,6 +41,17 @@ public class MinioService : IMinioService
         return objectName;
     }
 
+    /*public async Task<string> UploadPdfAsync(int documentId, string title, Stream pdfStream)
+    {
+        var objectName = $"{documentId}/{documentId}.pdf";
+        await _client.PutObjectAsync(new PutObjectArgs()
+            .WithBucket(BucketName)
+            .WithObject(objectName)
+            .WithStreamData(pdfStream)
+            .WithObjectSize(pdfStream.Length));
+        return objectName;
+    }*/
+
     public async Task<MemoryStream> DownloadPdfAsync(string objectName)
     {
         var ms = new MemoryStream();

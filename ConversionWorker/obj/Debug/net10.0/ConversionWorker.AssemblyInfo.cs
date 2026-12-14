@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("ConversionWorker")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+1b114d3ad419c951d5e7354ccf5a7a3b650590a1")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+d0aaa4388752805933408d8e9f390f5f0b404ea2")]
 [assembly: System.Reflection.AssemblyProductAttribute("ConversionWorker")]
 [assembly: System.Reflection.AssemblyTitleAttribute("ConversionWorker")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

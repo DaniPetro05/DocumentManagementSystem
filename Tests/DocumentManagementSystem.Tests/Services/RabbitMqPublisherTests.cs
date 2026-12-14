@@ -1,6 +1,7 @@
 using Moq;
 using RabbitMQ.AMQP.Client;
 using RabbitMQ.AMQP.Client.Impl;
+using Shared;
 using DocumentManagementSystem.Models;
 using Xunit;
 
@@ -28,7 +29,8 @@ public class RabbitMqPublisherTests
         // Assert
         Assert.Contains("\"DocumentId\":42", json);
         Assert.Contains("\"Title\":\"Test Doc\"", json);
-        Assert.Contains("\"Action\":\"Created\"", json);
+        //Assert.Contains("\"Action\":\"Created\"", json);
+        Assert.Contains("\"Action\":0", json);
     }
 
     [Fact]

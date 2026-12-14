@@ -30,9 +30,9 @@ public partial class Program
 
         builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
         
-        builder.Services.AddSingleton<RabbitMqPublisher>();
+        //builder.Services.AddSingleton<RabbitMqPublisher>();
         
-        builder.Services.AddSingleton<MinioService>();
+        //builder.Services.AddSingleton<MinioService>();
         
         var app = builder.Build();
         

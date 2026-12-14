@@ -1,29 +1,25 @@
 using DocumentManagementSystem;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Configuration;
 
 namespace IntegrationTests;
 
 public class TestWebApplicationFactory : WebApplicationFactory<Program>
 {
+    static TestWebApplicationFactory()
+    {
+        Environment.SetEnvironmentVariable("ConnectionStrings__Default",
+            "Host=localhost;Database=documentsystem;Username=postgres;Password=root");
+        Environment.SetEnvironmentVariable("RABBITMQ_HOST", "localhost");
+        Environment.SetEnvironmentVariable("RABBITMQ_USER", "admin");
+        Environment.SetEnvironmentVariable("RABBITMQ_PASS", "secure_password");
+        Environment.SetEnvironmentVariable("MINIO_ENDPOINT", "localhost:9000");
+        Environment.SetEnvironmentVariable("MINIO_ACCESS_KEY", "minioadmin");
+        Environment.SetEnvironmentVariable("MINIO_SECRET_KEY", "minioadmin");
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
-
-        builder.ConfigureAppConfiguration((context, config) =>
-        {
-            config.AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["ConnectionStrings:Default"] = "Host=localhost;Database=documentsystem;Username=postgres;Password=root",
-                ["RABBITMQ_HOST"] = "localhost",
-                ["RABBITMQ_USER"] = "admin",
-                ["RABBITMQ_PASS"] = "secure_password",
-                ["MINIO_ENDPOINT"] = "localhost:9000",
-                ["MINIO_ACCESS_KEY"] = "minioadmin",
-                ["MINIO_SECRET_KEY"] = "minioadmin"
-            });
-        });
     }
-}
+}   
