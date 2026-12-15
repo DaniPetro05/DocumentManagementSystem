@@ -31,7 +31,7 @@ jobs:
         run: dotnet test IntegrationTests/ --verbosity normal
 
       - name: Run unit tests
-        run: dotnet test Tests/ --verbosity normal
+        run: dotnet test Tests/DocumentManagementSystem.Tests/ --verbosity normal
 
       - name: Run batch processor
         run: docker compose up -d batch-processor
