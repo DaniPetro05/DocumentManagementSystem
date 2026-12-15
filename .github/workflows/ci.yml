@@ -27,8 +27,11 @@ jobs:
       - name: Run docker containers
         run: docker compose up -d postgres rabbitmq minio conversion-worker
 
-      - name: Run tests
+      - name: Run integration tests
         run: dotnet test IntegrationTests/ --verbosity normal
+
+      - name: Run unit tests
+        run: dotnet test Tests/ --verbosity normal
 
       - name: Run batch processor
         run: docker compose up -d batch-processor
