@@ -2,32 +2,39 @@ name: DocManageSystem CI Pipeline
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - Prototype-Windows-UploadFix
   pull_request:
-    branches: [main]
+    branches:
+      - main
+      - Prototype-Windows-UploadFix
 
 jobs:
   test:
     name: Run Integration & Unit Tests
     runs-on: ubuntu-latest
 
-steps:
-  - name: Checkout project code
-    uses: actions/checkout@v5
+    steps:
+      - name: Checkout project code
+        uses: actions/checkout@v5
 
-  - name: Setup .NET 8 SDK
-    uses: actions/setup-dotnet@v5
-    with:
-      dotnet-version: '8.0.x'
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '8.0.x'
 
-  - name: Run docker containers
-    uses: docker compose up -d postgres rabbitmq minio conversion-worker
+      - name: Run docker containers
+        run: docker compose up -d postgres rabbitmq minio conversion-worker
 
-  - name: Run unit tests
-    run: dotnet test IntegrationTests/ --verbosity normal
+      - name: Run integration tests
+        run: dotnet test IntegrationTests/ --verbosity normal
 
-  - name: Run batch processor
-    run: docker compose up -d batch-processor
+      - name: Run unit tests
+        run: dotnet test Tests/DocumentManagementSystem.Tests/ --verbosity normal
 
-  - name: Run docker processor logs
-    run: docker compose logs batch-processor
+      - name: Run batch processor
+        run: docker compose up -d batch-processor
+
+      - name: Show batch processor logs
+        run: docker compose logs batch-processor
