@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("GenAiWorker")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+d0aaa4388752805933408d8e9f390f5f0b404ea2")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+03d3557576bebbf99b005857cdcfecb842cbdf5b")]
 [assembly: System.Reflection.AssemblyProductAttribute("GenAiWorker")]
 [assembly: System.Reflection.AssemblyTitleAttribute("GenAiWorker")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
