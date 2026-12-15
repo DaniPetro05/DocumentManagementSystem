@@ -76,6 +76,8 @@ public class ConversionWorkerService : BackgroundService
         await _channel.QueueDeclareAsync(QueueName, durable: true, exclusive: false, autoDelete: false, arguments: quorumArgs);
         await _channel.BasicQosAsync(0, 1, false);
 
+        await EnsureBucketExistsAsync();
+
         _logger.LogInformation("Conversion Worker started. Listening on '{Queue}'.", QueueName);
 
         var consumer = new AsyncEventingBasicConsumer(_channel);
@@ -199,6 +201,15 @@ public class ConversionWorkerService : BackgroundService
         cmd.Parameters.AddWithValue("@createdAt", DateTime.UtcNow);
 
         await cmd.ExecuteNonQueryAsync();
+    }
+
+    private async Task EnsureBucketExistsAsync()
+    {
+        var exists = await _minioClient.BucketExistsAsync(
+            new BucketExistsArgs().WithBucket(BucketName));
+        if (!exists)
+            await _minioClient.MakeBucketAsync(
+                new MakeBucketArgs().WithBucket(BucketName));
     }
 
     public override void Dispose()

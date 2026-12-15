@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "sIdTgos0H5I=",
+  "dgSpecHash": "0DgJIkweep4=",
   "success": true,
-  "projectFilePath": "c:\\Users\\Usman\\Desktop\\Dateien\\FH Technikum\\Software Engineering 3\\Projekt\\DocumentManagementSystem\\ConversionWorker\\ConversionWorker.csproj",
+  "projectFilePath": "C:\\Users\\Usman\\Desktop\\Dateien\\FH Technikum\\Software Engineering 3\\Projekt\\DocumentManagementSystem\\ConversionWorker\\ConversionWorker.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\Usman\\.nuget\\packages\\communitytoolkit.highperformance\\8.2.2\\communitytoolkit.highperformance.8.2.2.nupkg.sha512",
     "C:\\Users\\Usman\\.nuget\\packages\\microsoft.entityframeworkcore\\10.0.4\\microsoft.entityframeworkcore.10.0.4.nupkg.sha512",

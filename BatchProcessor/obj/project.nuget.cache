@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "D9Sn87my6BM=",
+  "dgSpecHash": "7yzzS/XppJo=",
   "success": true,
-  "projectFilePath": "c:\\Users\\Usman\\Desktop\\Dateien\\FH Technikum\\Software Engineering 3\\Projekt\\DocumentManagementSystem\\BatchProcessor\\BatchProcessor.csproj",
+  "projectFilePath": "C:\\Users\\Usman\\Desktop\\Dateien\\FH Technikum\\Software Engineering 3\\Projekt\\DocumentManagementSystem\\BatchProcessor\\BatchProcessor.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\Usman\\.nuget\\packages\\microsoft.extensions.configuration\\10.0.14\\microsoft.extensions.configuration.10.0.14.nupkg.sha512",
     "C:\\Users\\Usman\\.nuget\\packages\\microsoft.extensions.configuration.abstractions\\10.0.14\\microsoft.extensions.configuration.abstractions.10.0.14.nupkg.sha512",

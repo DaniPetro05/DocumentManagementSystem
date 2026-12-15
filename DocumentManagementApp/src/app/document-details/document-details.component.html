@@ -7,175 +7,191 @@
     </li>
   }
 </ul>-->
+<link rel="stylesheet" href=
+"https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
+<body>
+  <div class="navbar navbar-light bg-primary">
+    <div class="form-check form-switch mx-4">
+      <input class="form-check-input p-2" type="checkbox" role="switch"
+            (change)="toggleDarkMode()" />
+    </div>
+  </div>
 
-<div class="dashboard">
+  <div class="dashboard">
 
-  <h2>Dashboard</h2>
+    <h2>Dashboard</h2>
 
-  <section class="create-document">
-    <h3>{{ editingDocumentId !== null ? 'Edit Document' : 'Create Document' }}</h3>
+    <section class="create-document">
+      <h3>{{ editingDocumentId !== null ? 'Edit Document' : 'Create Document' }}</h3>
 
-    <form (ngSubmit)="createDocument()">
+      <form (ngSubmit)="createDocument()">
 
-      <label for="title">Title</label>
-
-      <input
-        id="title"
-        name="title"
-        type="text"
-        [(ngModel)]="newDocument.title"
-        placeholder="Enter document title"
-        required
-      />
-
-      @if (editingDocumentId === null) {
-        <label for="file">Document upload</label>
+        <label for="title">Title</label>
 
         <input
-          id="file"
-          name="file"
-          type="file"
-          (change)="onFileSelected($event)"
-          accept=".pdf,.txt,.docx,.png,.jpg,.jpeg"
+          id="title"
+          name="title"
+          type="text"
+          [(ngModel)]="newDocument.title"
+          placeholder="Enter document title"
           required
         />
 
-        @if (selectedFile) {
-          <p class="hint">
-            Selected: {{ selectedFile.name }} ({{ inferredFormat }})
-          </p>
-        }
-      }
+        @if (editingDocumentId === null) {
+          <label for="file">Document upload</label>
 
-      <button type="submit">
-        {{ editingDocumentId !== null ? 'Save Changes' : 'Create Document' }}
-      </button>
+          <input
+            id="file"
+            name="file"
+            type="file"
+            (change)="onFileSelected($event)"
+            accept=".pdf,.txt,.docx,.png,.jpg,.jpeg"
+            required
+          />
 
-      @if (editingDocumentId !== null) {
-        <button type="button" (click)="cancelEdit()">
-          Cancel
-        </button>
-      }
-
-    </form>
-
-    @if (message) {
-      <p class="success">{{ message }}</p>
-    }
-
-    @if (errorMessage) {
-      <p class="error">{{ errorMessage }}</p>
-    }
-
-  </section>
-
-  <section class="documents">
-    <h3>Documents</h3>
-
-    @if (DocumentService.isResolved) {
-      @if (DocumentService.list.length > 0) {
-        <table>
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Title</th>
-              <th>Format</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (doc of DocumentService.list; track doc.id) {
-              <tr>
-                <td>{{ doc.id }}</td>
-                <td>{{ doc.title }}</td>
-                <td>{{ getFormats(doc) }}</td>
-                <td>
-                  <span class="status status-{{ doc.status?.toLowerCase() ?? 'pending' }}">
-                    {{ doc.status ?? 'PENDING' }}
-                  </span>
-                </td>
-                <td class="actions">
-                  <button type="button" (click)="viewDocument(doc)">View</button>
-                  <button type="button" (click)="editDocument(doc)">Edit</button>
-                  <button type="button" (click)="deleteDocument(doc)">Delete</button>
-                  <button type="button" (click)="convertDocument(doc)">Convert</button>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      } @else {
-        <p>No documents found.</p>
-      }
-    } @else {
-      <p>Loading documents...</p>
-    }
-
-    @if (selectedDocument) {
-      <div class="document-detail">
-        <h4>{{ selectedDocument.title }}</h4>
-        <p><strong>Status:</strong> {{ selectedDocument.status }}</p>
-
-        @if (selectedDocument.summary) {
-          <div class="summary-box">
-            <h5>AI Summary</h5>
-            <p>{{ selectedDocument.summary }}</p>
-          </div>
-        } @else {
-          <p class="hint">
-            @if (selectedDocument.status === 'PENDING') {
-              Summary is being generated...
-            } @else if (selectedDocument.status === 'OCR_DONE') {
-              OCR complete, waiting for summary...
-            } @else {
-              No summary available.
-            }
-          </p>
-        }
-
-        @if (selectedDocument.ocrText) {
-          <details>
-            <summary>OCR Text ({{ selectedDocument.ocrText.length }} chars)</summary>
-            <pre class="ocr-text">{{ selectedDocument.ocrText }}</pre>
-          </details>
-        }
-
-        @if (showConvertDialog && selectedDocument) {
-          <div class="convert-dialog">
-            <h5>Convert {{ selectedDocument.format }} to:</h5>
-            @if (availableFormats(selectedDocument).length === 0) {
-              <p class="hint">No conversions available for this format.</p>
-            } @else {
-              <div class="convert-options">
-                @for (fmt of availableFormats(selectedDocument); track fmt) {
-                  <button type="button" (click)="convertTo(fmt)">{{ fmt.toUpperCase() }}</button>
-                }
-              </div>
-            }
-            <button type="button" (click)="showConvertDialog = false">Cancel</button>
-          </div>
-        }
-
-        <div class="converted-files">
-          <h5>Available Formats:</h5>
-
-          <button type="button" class="download-btn"
-                  (click)="downloadOriginal(selectedDocument!)">
-            ⬇ Download as {{ selectedDocument.format.toUpperCase() }} (Original)
-          </button>
-
-          @if (selectedDocument?.convertedDocuments?.length) {
-            @for (conv of selectedDocument!.convertedDocuments!; track conv.id) {
-              <button type="button" class="download-btn"
-                      (click)="downloadConverted(selectedDocument!, conv.targetFormat)">
-                ⬇ Download as {{ conv.targetFormat.toUpperCase() }}
-              </button>
-            }
+          @if (selectedFile) {
+            <p class="hint">
+              Selected: {{ selectedFile.name }} ({{ inferredFormat }})
+            </p>
           }
-          </div>
+        }
 
-        <button type="button" (click)="selectedDocument = null">Close</button>
-      </div>
-    }
-  </section>
-</div>
+        <button type="submit">
+          {{ editingDocumentId !== null ? 'Save Changes' : 'Create Document' }}
+        </button>
+
+        @if (editingDocumentId !== null) {
+          <button type="button" (click)="cancelEdit()">
+            Cancel
+          </button>
+        }
+
+      </form>
+
+      @if (message) {
+        <p class="success">{{ message }}</p>
+      }
+
+      @if (errorMessage) {
+        <p class="error">{{ errorMessage }}</p>
+      }
+
+    </section>
+
+    <section class="documents">
+      <h3>Documents</h3>
+
+      @if (DocumentService.isResolved) {
+        @if (DocumentService.list.length > 0) {
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Title</th>
+                <th>Format</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (doc of DocumentService.list; track doc.id) {
+                <tr>
+                  <td>{{ doc.id }}</td>
+                  <td>{{ doc.title }}</td>
+                  <td>{{ getFormats(doc) }}</td>
+                  <td>
+                    <span class="status status-{{ doc.status?.toLowerCase() ?? 'pending' }}">
+                      {{ doc.status ?? 'PENDING' }}
+                    </span>
+                  </td>
+                  <td class="actions">
+                    <button type="button" (click)="viewDocument(doc)">View</button>
+                    <button type="button" (click)="editDocument(doc)">Edit</button>
+                    <button type="button" (click)="deleteDocument(doc)">Delete</button>
+                    <button type="button" (click)="convertDocument(doc)">Convert</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <p>No documents found.</p>
+        }
+      } @else {
+        <p>Loading documents...</p>
+      }
+
+      @if (selectedDocument) {
+        <div class="document-detail">
+          <h4>{{ selectedDocument.title }}</h4>
+          <p><strong>Status:</strong> {{ selectedDocument.status }}</p>
+
+          @if (selectedDocument.summary) {
+            <div class="summary-box">
+              <h5>AI Summary</h5>
+              <p>{{ selectedDocument.summary }}</p>
+            </div>
+          } @else {
+            <p class="hint">
+              @if (selectedDocument.status === 'PENDING') {
+                Summary is being generated...
+              } @else if (selectedDocument.status === 'OCR_DONE') {
+                OCR complete, waiting for summary...
+              } @else {
+                No summary available.
+              }
+            </p>
+          }
+
+          @if (selectedDocument.ocrText) {
+            <details>
+              <summary>OCR Text ({{ selectedDocument.ocrText.length }} chars)</summary>
+              <pre class="ocr-text">{{ selectedDocument.ocrText }}</pre>
+            </details>
+          }
+
+          @if (showConvertDialog && selectedDocument) {
+            <div class="convert-dialog">
+              <h5>Convert {{ selectedDocument.format }} to:</h5>
+              @if (availableFormats(selectedDocument).length === 0) {
+                <p class="hint">No conversions available for this format.</p>
+              } @else {
+                <div class="convert-options">
+                  @for (fmt of availableFormats(selectedDocument); track fmt) {
+                    <button type="button" (click)="convertTo(fmt)">{{ fmt.toUpperCase() }}</button>
+                  }
+                </div>
+              }
+              <button type="button" (click)="showConvertDialog = false">Cancel</button>
+            </div>
+          }
+
+          <div class="converted-files">
+            <h5>Available Formats:</h5>
+
+            <button type="button" class="download-btn"
+                    (click)="downloadOriginal(selectedDocument!)">
+              ⬇ Download as {{ selectedDocument.format.toUpperCase() }} (Original)
+            </button>
+
+            @if (selectedDocument?.convertedDocuments?.length) {
+              @for (conv of selectedDocument!.convertedDocuments!; track conv.id) {
+                <button type="button" class="download-btn"
+                        (click)="downloadConverted(selectedDocument!, conv.targetFormat)">
+                  ⬇ Download as {{ conv.targetFormat.toUpperCase() }}
+                </button>
+              }
+            }
+            </div>
+
+          <button type="button" (click)="selectedDocument = null">Close</button>
+        </div>
+      }
+    </section>
+    <script>
+      /*function darkModeFunctionality() {
+        var element = document.body;
+        element.dataset.bsTheme = element.dataset.bsTheme == "light" ? "dark" : "light";
+      }*/
+    </script>
+  </div>
+  </body>

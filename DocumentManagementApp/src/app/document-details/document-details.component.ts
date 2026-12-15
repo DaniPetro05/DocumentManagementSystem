@@ -45,6 +45,7 @@ export class DocumentDetailsComponent implements OnInit, OnDestroy {
   constructor(public DocumentService : DocumentServiceService) {}
 
   ngOnInit(): void {
+    if (this.isDark()) document.documentElement.setAttribute('data-bs-theme', 'dark');
     console.log('DocumentDetailsComponent initialized');
     this.DocumentService.subscribeContent();
 
@@ -260,5 +261,24 @@ export class DocumentDetailsComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     clearInterval(this._timer);
+  }
+
+  toggleDarkMode() {
+    const html = document.documentElement;
+    var colorMode : string = "";
+    if (window.localStorage.getItem('darkMode') == 'dark') {
+      html.setAttribute('data-bs-theme', 'light');
+      colorMode = 'light';
+    }
+    else {
+      html.setAttribute('data-bs-theme', 'dark');
+      colorMode = 'dark';
+    }
+    window.localStorage.setItem('darkMode', colorMode);
+  }
+
+  isDark() : boolean {
+    if (window.localStorage.getItem('darkMode') == 'dark') return true;
+    return false;
   }
 }

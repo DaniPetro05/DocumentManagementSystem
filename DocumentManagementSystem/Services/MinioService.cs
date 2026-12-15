@@ -3,20 +3,23 @@ using Minio.DataModel.Args;
 
 namespace DocumentManagementSystem.Services;
 
-public class MinioService
+public class MinioService : IMinioService
 {
     private readonly IMinioClient _client;
     private const string BucketName = "documents";
 
-    public MinioService(IConfiguration config)
+    //public MinioService(IConfiguration config)
+    public MinioService(IMinioClient client)
+
     {
-        _client = new MinioClient()
+        /*_client = new MinioClient()
             .WithEndpoint(config["MINIO_ENDPOINT"] ?? "minio:9000")
             .WithCredentials(
                 config["MINIO_ACCESS_KEY"] ?? "minioadmin",
                 config["MINIO_SECRET_KEY"] ?? "minioadmin")
             .WithSSL(false)
-            .Build();
+            .Build();*/
+        _client = client;
         EnsureBucketExistsAsync().GetAwaiter().GetResult();
     }
 
@@ -37,6 +40,17 @@ public class MinioService
             .WithObjectSize(pdfStream.Length));
         return objectName;
     }
+
+    /*public async Task<string> UploadPdfAsync(int documentId, string title, Stream pdfStream)
+    {
+        var objectName = $"{documentId}/{documentId}.pdf";
+        await _client.PutObjectAsync(new PutObjectArgs()
+            .WithBucket(BucketName)
+            .WithObject(objectName)
+            .WithStreamData(pdfStream)
+            .WithObjectSize(pdfStream.Length));
+        return objectName;
+    }*/
 
     public async Task<MemoryStream> DownloadPdfAsync(string objectName)
     {

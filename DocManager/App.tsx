@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   View,
   Text,
@@ -10,12 +10,14 @@ import {
   StyleSheet,
   Alert,
   ScrollView,
+  Appearance,
+  useColorScheme,
 } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { getDocumentAsync } from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 
-// Change to your computer's local IP (find with: ipconfig)
 const API_URL = 'http://192.168.8.119:5000/api/documentmanagement';
 
 interface ConvertedDocument {
@@ -53,6 +55,73 @@ const MIME_TYPES: Record<string, string> = {
   txt: 'text/plain',
 };
 
+const colors = {
+  light: {
+    bg: '#f5f5f5',
+    surface: '#ffffff',
+    text: '#333333',
+    textSecondary: '#888888',
+    textTertiary: '#555555',
+    border: '#dddddd',
+    accent: '#1976d2',
+    danger: '#dc3545',
+    success: '#28a745',
+    warning: '#fd7e14',
+    muted: '#6c757d',
+    summaryBg: '#e8f4fd',
+    ocrText: '#666666',
+    hint: '#999999',
+  },
+  dark: {
+    bg: '#121212',
+    surface: '#1e1e1e',
+    text: '#f5f5f5',
+    textSecondary: '#aaaaaa',
+    textTertiary: '#cccccc',
+    border: '#333333',
+    accent: '#64b5f6',
+    danger: '#f87171',
+    success: '#4ade80',
+    warning: '#fb923c',
+    muted: '#6c757d',
+    summaryBg: '#1a2a3a',
+    ocrText: '#bbbbbb',
+    hint: '#777777',
+  },
+};
+
+const createStyles = (c: typeof colors.light) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.bg },
+  header: { fontSize: 24, fontWeight: 'bold', padding: 20, color: c.text },
+  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20 },
+  uploadBox: { padding: 16, backgroundColor: c.surface, margin: 16, borderRadius: 12, gap: 10 },
+  input: { padding: 12, borderWidth: 1, borderColor: c.border, borderRadius: 8, fontSize: 16, color: c.text, backgroundColor: c.bg },
+  uploadBtn: { backgroundColor: c.accent, padding: 14, borderRadius: 8, alignItems: 'center' },
+  uploadBtnText: { color: '#fff', fontSize: 16, fontWeight: '600' },
+  card: { backgroundColor: c.surface, margin: 8, padding: 16, borderRadius: 10, gap: 4 },
+  cardTitle: { fontSize: 16, fontWeight: '600', color: c.text },
+  cardMeta: { fontSize: 13, color: c.textSecondary },
+  cardSummary: { fontSize: 14, color: c.textTertiary, marginTop: 4 },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 20 },
+  modalContent: { backgroundColor: c.surface, borderRadius: 16, maxHeight: '85%' },
+  modalTitle: { fontSize: 20, fontWeight: 'bold', color: c.text },
+  modalMeta: { fontSize: 14, color: c.textSecondary },
+  summaryBox: { backgroundColor: c.summaryBg, padding: 16, borderRadius: 8, gap: 8 },
+  summaryLabel: { fontWeight: 'bold', fontSize: 14, color: c.text },
+  ocrText: { fontSize: 13, color: c.ocrText, marginTop: 8 },
+  hint: { color: c.hint, fontStyle: 'italic' },
+  closeBtn: { backgroundColor: c.accent, padding: 12, borderRadius: 8, alignItems: 'center', marginTop: 8 },
+  closeBtnText: { color: '#fff', fontWeight: '600' },
+  downloadSection: { marginTop: 12, gap: 8 },
+  downloadLabel: { fontWeight: 'bold', fontSize: 14, marginBottom: 4, color: c.text },
+  downloadBtn: { backgroundColor: c.success, padding: 12, borderRadius: 8, alignItems: 'center' },
+  downloadBtnText: { color: '#fff', fontWeight: '600', fontSize: 14 },
+  convertBtn: { backgroundColor: c.warning, padding: 12, borderRadius: 8, alignItems: 'center', marginTop: 8 },
+  convertBtnText: { color: '#fff', fontWeight: '600', fontSize: 14 },
+  convertOptionBtn: { backgroundColor: c.accent, padding: 12, borderRadius: 8, alignItems: 'center' },
+  convertOptionText: { color: '#fff', fontWeight: '600', fontSize: 14 },
+});
+
 function getFormats(doc: Document): string {
   if (!doc.convertedDocuments || doc.convertedDocuments.length === 0)
     return doc.format;
@@ -64,6 +133,9 @@ function getAvailableConversions(doc: Document): string[] {
 }
 
 export default function App() {
+  const systemScheme = useColorScheme();
+  const [isDark, setIsDark] = useState(systemScheme === 'dark');
+
   const [documents, setDocuments] = useState<Document[]>([]);
   const [loading, setLoading] = useState(true);
   const [title, setTitle] = useState('');
@@ -77,6 +149,19 @@ export default function App() {
   const [showConvert, setShowConvert] = useState(false);
   const [converting, setConverting] = useState(false);
   const [downloading, setDownloading] = useState(false);
+
+  useEffect(() => {
+    setIsDark(systemScheme === 'dark');
+  }, [systemScheme]);
+
+  const toggleTheme = () => {
+    const next = !isDark;
+    setIsDark(next);
+    Appearance.setColorScheme(next ? 'dark' : 'light');
+  };
+
+  const c = isDark ? colors.dark : colors.light;
+  const styles = useMemo(() => createStyles(c), [isDark]);
 
   const fetchDocuments = async () => {
     try {
@@ -107,12 +192,10 @@ export default function App() {
       const ext = fileName.split('.').pop()?.toLowerCase() ?? 'pdf';
       const formData = new FormData();
       formData.append('title', title);
-      //formData.append('format', fileName.split('.').pop()?.toUpperCase() ?? 'PDF');
       formData.append('format', ext.toUpperCase());
       formData.append('file', {
         uri: fileUri,
         name: fileName,
-        //type: 'application/pdf',
         type: MIME_TYPES[ext] ?? 'application/octet-stream',
       } as any);
 
@@ -239,16 +322,8 @@ export default function App() {
       if (!res.ok) throw new Error(`Server error: ${res.status}`);
 
       const arrayBuffer = await res.arrayBuffer();
-      /*const base64 = btoa(String.fromCharCode(...new Uint8Array(arrayBuffer)));
-      const fileUri = FileSystem.documentDirectory + fileName;
-
-      await FileSystem.writeAsStringAsync(fileUri, base64, {
-        encoding: FileSystem.EncodingType.Base64,
-      });*/
-
       const bytes = new Uint8Array(arrayBuffer);
 
-      // Chunked Konvertierung (vermeidet Stack Overflow)
       let binary = '';
       const chunkSize = 8192;
       for (let i = 0; i < bytes.length; i += chunkSize) {
@@ -297,10 +372,10 @@ export default function App() {
         <Text style={styles.cardTitle}>{item.title}</Text>
         <View style={{ flexDirection: 'row', gap: 12 }}>
           <TouchableOpacity onPress={() => startEdit(item)}>
-            <Text style={{ color: '#1976d2', fontWeight: 'bold' }}>✎</Text>
+            <Text style={{ color: c.accent, fontWeight: 'bold' }}>✎</Text>
           </TouchableOpacity>
           <TouchableOpacity onPress={() => deleteDocument(item)}>
-            <Text style={{ color: '#dc3545', fontWeight: 'bold' }}>✕</Text>
+            <Text style={{ color: c.danger, fontWeight: 'bold' }}>✕</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -317,17 +392,24 @@ export default function App() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.header}>Document Manager</Text>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+
+      <View style={styles.headerRow}>
+        <Text style={styles.header}>Document Manager</Text>
+        <TouchableOpacity onPress={toggleTheme}>
+          <Text style={{ fontSize: 22 }}>{isDark ? '☀️' : '🌙'}</Text>
+        </TouchableOpacity>
+      </View>
 
       {/* Upload form */}
       <View style={styles.uploadBox}>
         <TextInput
           style={styles.input}
           placeholder="Document title"
+          placeholderTextColor={c.hint}
           value={title}
           onChangeText={setTitle}
         />
-        {/* Use expo-document-picker for file selection */}
         <TouchableOpacity
           style={styles.uploadBtn}
           disabled={uploading}
@@ -339,12 +421,11 @@ export default function App() {
             <Text style={styles.uploadBtnText}>Upload Document</Text>
           )}
         </TouchableOpacity>
-        {/* Hidden file picker — replaced by expo-document-picker */}
       </View>
 
       {/* Document list */}
       {loading ? (
-        <ActivityIndicator size="large" style={{ marginTop: 40 }} />
+        <ActivityIndicator size="large" color={c.accent} style={{ marginTop: 40 }} />
       ) : (
         <FlatList
           data={documents}
@@ -362,7 +443,7 @@ export default function App() {
         onRequestClose={() => setSelectedDoc(null)}
       >
         <View style={styles.modalOverlay}>
-          { selectedDoc && (
+          {selectedDoc && (
             <ScrollView style={styles.modalContent} contentContainerStyle={{ padding: 24, gap: 12 }}>
               <Text style={styles.modalTitle}>{selectedDoc?.title}</Text>
               <Text style={styles.modalMeta}>
@@ -372,7 +453,7 @@ export default function App() {
               {selectedDoc?.summary ? (
                 <View style={styles.summaryBox}>
                   <Text style={styles.summaryLabel}>AI Summary</Text>
-                  <Text>{selectedDoc.summary}</Text>
+                  <Text style={{ color: c.text }}>{selectedDoc.summary}</Text>
                 </View>
               ) : (
                 <Text style={styles.hint}>No summary yet...</Text>
@@ -384,7 +465,6 @@ export default function App() {
                 </Text>
               )}
 
-              {/* Download-Buttons */}
               <View style={styles.downloadSection}>
                 <Text style={styles.downloadLabel}>Available Formats:</Text>
 
@@ -410,7 +490,6 @@ export default function App() {
                 ))}
               </View>
 
-              {/* Convert-Button */}
               <TouchableOpacity
                 style={styles.convertBtn}
                 onPress={() => setShowConvert(true)}
@@ -437,7 +516,7 @@ export default function App() {
         onRequestClose={() => setShowConvert(false)}
       >
         <View style={styles.modalOverlay}>
-          { selectedDoc && (
+          {selectedDoc && (
             <View style={{ ...styles.modalContent, padding: 24, gap: 12 }}>
               <Text style={styles.modalTitle}>
                 Convert {selectedDoc?.format} to:
@@ -461,7 +540,7 @@ export default function App() {
               )}
 
               <TouchableOpacity
-                style={{ ...styles.closeBtn, backgroundColor: '#6c757d' }}
+                style={{ ...styles.closeBtn, backgroundColor: c.muted }}
                 onPress={() => setShowConvert(false)}
               >
                 <Text style={styles.closeBtnText}>Cancel</Text>
@@ -485,14 +564,14 @@ export default function App() {
           >
             <Text style={styles.modalTitle}>Edit Document</Text>
 
-            <Text style={{ fontWeight: 'bold', marginTop: 8 }}>Title</Text>
+            <Text style={{ fontWeight: 'bold', marginTop: 8, color: c.text }}>Title</Text>
             <TextInput
               style={styles.input}
               value={editTitle}
               onChangeText={setEditTitle}
             />
 
-            <Text style={{ fontWeight: 'bold' }}>Format</Text>
+            <Text style={{ fontWeight: 'bold', color: c.text }}>Format</Text>
             <TextInput
               style={styles.input}
               value={editFormat}
@@ -501,7 +580,7 @@ export default function App() {
 
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 8 }}>
               <TouchableOpacity
-                style={{ ...styles.closeBtn, flex: 1, backgroundColor: '#6c757d' }}
+                style={{ ...styles.closeBtn, flex: 1, backgroundColor: c.muted }}
                 onPress={() => setEditingDoc(null)}
               >
                 <Text style={styles.closeBtnText}>Cancel</Text>
@@ -518,35 +597,4 @@ export default function App() {
       </Modal>
     </View>
   );
-}
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f5f5f5' },
-  header: { fontSize: 24, fontWeight: 'bold', padding: 20, color: '#333' },
-  uploadBox: { padding: 16, backgroundColor: '#fff', margin: 16, borderRadius: 12, gap: 10 },
-  input: { padding: 12, borderWidth: 1, borderColor: '#ddd', borderRadius: 8, fontSize: 16 },
-  uploadBtn: { backgroundColor: '#1976d2', padding: 14, borderRadius: 8, alignItems: 'center' },
-  uploadBtnText: { color: '#fff', fontSize: 16, fontWeight: '600' },
-  card: { backgroundColor: '#fff', margin: 8, padding: 16, borderRadius: 10, gap: 4 },
-  cardTitle: { fontSize: 16, fontWeight: '600' },
-  cardMeta: { fontSize: 13, color: '#888' },
-  cardSummary: { fontSize: 14, color: '#555', marginTop: 4 },
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 20 },
-  modalContent: { backgroundColor: '#fff', borderRadius: 16, maxHeight: '85%' },
-  modalTitle: { fontSize: 20, fontWeight: 'bold' },
-  modalMeta: { fontSize: 14, color: '#888' },
-  summaryBox: { backgroundColor: '#e8f4fd', padding: 16, borderRadius: 8, gap: 8 },
-  summaryLabel: { fontWeight: 'bold', fontSize: 14 },
-  ocrText: { fontSize: 13, color: '#666', marginTop: 8 },
-  hint: { color: '#999', fontStyle: 'italic' },
-  closeBtn: { backgroundColor: '#1976d2', padding: 12, borderRadius: 8, alignItems: 'center', marginTop: 8 },
-  closeBtnText: { color: '#fff', fontWeight: '600' },
-  downloadSection: { marginTop: 12, gap: 8 },
-  downloadLabel: { fontWeight: 'bold', fontSize: 14, marginBottom: 4 },
-  downloadBtn: { backgroundColor: '#28a745', padding: 12, borderRadius: 8, alignItems: 'center' },
-  downloadBtnText: { color: '#fff', fontWeight: '600', fontSize: 14 },
-  convertBtn: { backgroundColor: '#fd7e14', padding: 12, borderRadius: 8, alignItems: 'center', marginTop: 8 },
-  convertBtnText: { color: '#fff', fontWeight: '600', fontSize: 14 },
-  convertOptionBtn: { backgroundColor: '#1976d2', padding: 12, borderRadius: 8, alignItems: 'center' },
-  convertOptionText: { color: '#fff', fontWeight: '600', fontSize: 14 },
-});
+}   

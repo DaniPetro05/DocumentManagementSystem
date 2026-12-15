@@ -12,8 +12,8 @@ namespace DocumentManagementSystem.Controllers;
 public class APIController : ControllerBase
 {
     private readonly AppDbContext _appDbContext;
-    private readonly RabbitMqPublisher _publisher;
-    private readonly MinioService _minioService;
+    private readonly IRabbitMqPublisher _publisher;
+    private readonly IMinioService _minioService;
     private readonly ILogger<APIController> _logger;
     public record ConvertRequest(string TargetFormat);
 
@@ -26,7 +26,7 @@ public class APIController : ControllerBase
         ["txt"]  = ["pdf", "docx", "odt", "html"]
     };
 
-    public APIController(AppDbContext appDbContext, RabbitMqPublisher publisher, MinioService minioService, ILogger<APIController> logger)
+    public APIController(AppDbContext appDbContext, IRabbitMqPublisher publisher, IMinioService minioService, ILogger<APIController> logger)
     {
         _appDbContext = appDbContext;
         _publisher = publisher;
